@@ -22,7 +22,7 @@ if (process.argv[4] !== 'uklad') {
 await tap('new'); const names = ['Ania', 'Kuba', 'Ola', 'Bartek', 'Magda', 'Jan', 'Iga', 'Leon'];
 for (let i = 0; i < 8; i++) await page.locator('[data-name]').nth(i).fill(names[i]);
 await page.locator('[data-name]').nth(0).focus(); await page.keyboard.press('Tab');
-assert.equal(await page.evaluate(() => document.activeElement.value), 'Kuba', 'Tab idzie do następnego imienia'); await shot('02-miejsca'); await tap('phase', { v: 'roles' }); await tap('preset'); await shot('03-sklad');
+assert.equal(await page.evaluate(() => document.activeElement.value), 'Kuba', 'Tab idzie do następnego imienia'); assert.equal(await page.locator('.ms').nth(1).innerText(), '2\nKuba'); assert.equal(await page.locator('.ms.on').innerText(), '2\nKuba'); await page.locator('.ms').nth(4).click(); assert.equal(await page.evaluate(() => document.activeElement.value), 'Magda'); await shot('02-miejsca'); await tap('move', { id: 'p2', v: 1 }); assert.equal(await page.locator('.ms').nth(2).innerText(), '3\nKuba'); await tap('move', { id: 'p2', v: -1 }); await tap('phase', { v: 'roles' }); await tap('preset'); await shot('03-sklad');
 await tap('phase', { v: 'bag' });
 for (const r of ['chef', 'empath', 'fortuneteller', 'undertaker', 'virgin', 'investigator', 'scarletwoman', 'imp']) await tap('bagtok', { v: r });
 await shot('04-woreczek'); await tap('phase', { v: 'read' }); await tap('phase', { v: 'assign' });
@@ -30,7 +30,7 @@ const toks = ['chef', 'scarletwoman', 'investigator', 'fortuneteller', 'empath',
 for (let i = 0; i < 3; i++) await tap('assign', { v: toks[i] });
 await page.reload(); await page.waitForSelector('.curtain'); await noSecrets(); await shot('05-zaslona'); await open(); await has('Miejsce 4 z 8'); await shot('06-zetony');
 for (let i = 3; i < 8; i++) await tap('assign', { v: toks[i] });
-await tap('phase', { v: 'check' }); await has('Ola · Pijak · myśli, że to Detektyw'); await seat(1); await shot('07-kontrola'); await tap('begin');
+await tap('phase', { v: 'check' }); await has('Podpowiedź do tego składu'); await has('Ola · Pijak · myśli, że to Detektyw'); await seat(1); await shot('07-kontrola'); await tap('begin');
 // Noc I
 await has('Słudzy poznają Demona'); await tap('cards'); await has('TO JEST DEMON'); await noSecrets(); await tap('nextcard'); await noSecrets(); await open(); await tap('skip');
 await tap('cards'); await tap('nextcard'); await has('Praczka'); await shot('08-blefy'); await tap('nextcard'); await open(); await tap('skip');
@@ -65,9 +65,12 @@ await tap('sheet', { v: '' }); await tap('asknew'); await tap('again'); assert.e
 await tap('new');
 for (let i = 0; i < 7; i++) await tap('addp');
 for (let i = 0; i < 15; i++) await page.locator('[data-name]').nth(i).fill(i % 3 ? 'Aleksandra-Maria' : 'Aleksander Wielki');
-await tap('phase', { v: 'roles' }); await tap('preset'); await tap('phase', { v: 'bag' });
+for (const [w, h] of [[1024, 768], [768, 1024]]) { await page.setViewportSize({ width: w, height: h }); await wait(100); await page.locator('.mini').scrollIntoViewIfNeeded(); await shot(`21-krag-${w}`);
+  assert.equal(await page.evaluate(() => { const b = [...document.querySelectorAll('.ms')].map(e => e.getBoundingClientRect()); let c = 0; b.forEach((p, i) => b.slice(i + 1).forEach(q => { if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) c++; })); return c; }), 0, 'podgląd: nachodzenie'); }
+await page.setViewportSize({ width: 1180, height: 820 }); await tap('phase', { v: 'roles' }); await tap('preset'); await has('Baron pozwala zagrać bez Szpiega'); await shot('22-sklad15'); await page.locator('select').first().selectOption('virgin'); await wait(400); await tap('phase', { v: 'bag' });
 for (let i = 0; i < 15; i++) { await page.locator('.tok').nth(i).click(); await wait(30); }
 await tap('phase', { v: 'read' }); await tap('phase', { v: 'assign' }); for (let i = 0; i < 15; i++) { await page.locator('.tok:not([disabled]):not(.taken)').first().click(); await wait(280); }
+for (const v of ['read', 'bag', 'roles']) await tap('phase', { v }); await tap('askpreset'); await has('Wpisane żetony graczy zostaną usunięte'); await tap('noconfirm'); for (const v of ['bag', 'read', 'assign']) await tap('phase', { v });
 await tap('phase', { v: 'check' }); await page.locator('.chip').first().click(); await wait(200); await tap('begin');
 for (const [w, h] of [[1024, 768], [1180, 820], [820, 1180], [768, 1024]]) {
   await page.setViewportSize({ width: w, height: h }); await wait(100); await shot(`20-n15-${w}x${h}`);

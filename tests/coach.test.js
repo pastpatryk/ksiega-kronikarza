@@ -19,12 +19,16 @@ function complete(s, st, d, where) {
   assert.ok(c.steps.length >= 3 && c.steps.every(x => x && !/undefined|null/.test(x)), where); return c;
 }
 
+const CASTS = [...Object.values(R.PRESETS), // i składy z postaciami spoza gotowych zestawów
+  { roles: ['fortuneteller', 'empath', 'ravenkeeper', 'spy', 'imp'] },
+  { roles: ['washerwoman', 'investigator', 'chef', 'empath', 'fortuneteller', 'undertaker', 'ravenkeeper', 'slayer', 'virgin', 'poisoner', 'spy', 'scarletwoman', 'imp'] },
+  { roles: ['washerwoman', 'investigator', 'chef', 'empath', 'fortuneteller', 'undertaker', 'ravenkeeper', 'slayer', 'virgin', 'drunk', 'butler', 'poisoner', 'spy', 'scarletwoman', 'imp'], drunkAs: 'librarian' }];
 test('każda kolejka we wszystkich zestawach ma komplet odpowiedzi, także przy zatruciu', () => {
   const seen = new Set();
-  for (let n = 5; n <= 15; n++) for (let seed = 0; seed < 25; seed++) {
-    const roles = [...R.PRESETS[n].roles]; let x = seed * 7919 + n;
+  for (const cast of CASTS) for (let seed = 0; seed < 25; seed++) {
+    const n = cast.roles.length, roles = [...cast.roles]; let x = seed * 7919 + n;
     for (let i = roles.length - 1; i > 0; i--) { x = (x * 1103515245 + 12345) >>> 0; const j = (x >>> 8) % (i + 1); [roles[i], roles[j]] = [roles[j], roles[i]]; }
-    const s = mk(roles, R.PRESETS[n].drunkAs); s.id = 'g' + seed;
+    const s = mk(roles, cast.drunkAs); s.id = 'g' + seed;
     for (const nr of [1, 2]) {
       while (s.night < nr) R.startNight(s);
       s.phase = 'night'; const victim = s.players[seed % n]; if (nr === 2) s.lastExec = { pid: victim.id, role: victim.role };
@@ -50,7 +54,7 @@ test('każda kolejka we wszystkich zestawach ma komplet odpowiedzi, także przy 
       }
     }
   }
-  for (const k of [...R.FIRST_NIGHT, ...R.OTHER_NIGHT]) if (!/info|notify/.test(k) && !['librarian', 'monk'].includes(k)) assert.ok(seen.has(k), 'nie sprawdzono: ' + k);
+  for (const k of [...R.FIRST_NIGHT, ...R.OTHER_NIGHT]) if (!/info|notify/.test(k)) assert.ok(seen.has(k), 'nie sprawdzono: ' + k);
 });
 test('Empatka: konkretna liczba i konkretna fałszywa alternatywa', () => {
   const s = mk(['empath', 'poisoner', 'chef', 'monk', 'imp']); R.startNight(s); const st = { key: 'empath', pid: 'p1' };

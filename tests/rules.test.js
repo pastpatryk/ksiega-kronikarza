@@ -18,6 +18,8 @@ test('gotowe zestawy 5-15 są poprawne', () => {
     R.applyPreset(s);
     assert.deepEqual(R.setupErrors(s), [], 'n=' + n);
     assert.equal(new Set(R.bagTokens(s)).size, n);
+    const p = R.activePreset(s); assert.ok(p.why && p.tip); assert.ok(!s.roles.includes('spy')); assert.equal(s.bluffs.length, n < 7 ? 0 : 3);
+    s.roles = s.roles.slice(1); assert.equal(R.activePreset(s), null);
   }
 });
 test('Baron zmienia skład raz, dla każdej liczebności', () => {

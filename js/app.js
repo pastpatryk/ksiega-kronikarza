@@ -247,17 +247,22 @@ function dayPick(p) {
 const STEPS = [['seats', 'Miejsca'], ['roles', 'Skład'], ['bag', 'Woreczek'], ['read', 'Tekst'], ['assign', 'Żetony'], ['check', 'Kontrola']];
 const setupTop = () => `<header class="top"><div class="title">Przygotowanie</div><nav class="steps">${STEPS.map(([k, t], i) => `<span class="${S.phase === k ? 'on' : i < STEPS.findIndex(x => x[0] === S.phase) ? 'past' : ''}">${t}</span>`).join('')}</nav>${tool('sheet', 'book', 'Poradnik', { v: 'guide' })}${tool('curtain', 'shade', 'Zasłoń', {}, false, 'shade')}</header>`;
 const errs = e => e.length ? `<ul class="errs">${e.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+const miniRing = () => { // podgląd kręgu: ta sama kolejność i kierunek co w grze
+  const n = S.players.length;
+  return `<div class="minihead"><h3>Czy wszyscy tak siedzą?</h3><p>Widok z góry, zgodnie z ruchem wskazówek zegara. Dotknij osoby, żeby poprawić imię.</p></div><div class="mini${n > 12 ? ' xl' : ''}"><div class="orbit"></div>${face}${S.players.map((p, i) => `<button type="button" tabindex="-1" class="ms" style="${place(i, n)}" data-a="toname" data-id="${p.id}" aria-label="Popraw imię, miejsce ${i + 1}"><span>${i + 1}</span><b data-mini="${p.id}">${esc(p.name)}</b></button>`).join('')}</div>`;
+};
+const presetTip = () => { const p = R.activePreset(S); return p ? `<div class="sec tip hint"><h4>Podpowiedź do tego składu</h4><p>${esc(p.tip)}</p></div>` : ''; };
 function setupView() {
   const n = S.players.length; let main = '', foot = '';
   const nav = (back, label, next, off) => `${back ? btn('phase', 'Wstecz', '', { v: back }) : btn('exit', 'Wyjdź')}${btn('phase', label, 'main', { v: next }, off)}`;
   if (S.phase === 'seats') {
     main = `<h1>Kto siedzi w kręgu?</h1><p class="lead">Wpisz imiona zgodnie z ruchem wskazówek zegara. Bez siebie.</p><ol class="names">${S.players.map((p, i) =>
-      `<li><span class="no">${i + 1}</span><input data-name="${p.id}" value="${esc(p.name)}" placeholder="Imię" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="Imię, miejsce ${i + 1}">${btn('move', icon('up'), 'sq', { id: p.id, v: -1 }, i === 0)}${btn('move', icon('down'), 'sq', { id: p.id, v: 1 }, i === n - 1)}${btn('delp', icon('close'), 'sq', { id: p.id }, n <= 5)}</li>`).join('')}</ol><div>${btn('addp', icon('plus') + 'Dodaj miejsce', '', {}, n >= 15)}</div>`;
+      `<li><span class="no">${i + 1}</span><input data-name="${p.id}" value="${esc(p.name)}" placeholder="Imię" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="Imię, miejsce ${i + 1}">${btn('move', icon('up'), 'sq', { id: p.id, v: -1 }, i === 0)}${btn('move', icon('down'), 'sq', { id: p.id, v: 1 }, i === n - 1)}${btn('delp', icon('close'), 'sq', { id: p.id }, n <= 5)}</li>`).join('')}</ol><div>${btn('addp', icon('plus') + 'Dodaj miejsce', '', {}, n >= 15)}</div>${miniRing()}`;
     foot = `<span class="count">${n} graczy</span>` + nav(null, 'Dalej: skład', 'roles', n < 5);
   } else if (S.phase === 'roles') {
     const req = R.requiredCounts(n, S.roles), act = R.actualCounts(S.roles), e = R.setupErrors(S);
     const group = (t, i) => `<section><h3 class="${i > 1 ? 'evil' : 'good'}">${TYPE_PL[t]} <span class="${act[i] === req[i] ? '' : 'bad'}">${act[i]} z ${req[i]}</span></h3><div class="roles">${R.ofType(t).map(r => btn('role', `${disc(r)}<span><b>${pl(r)}</b><small>${ROLES[r].en}</small></span>`, 'role' + (S.roles.includes(r) ? ' on' : ''), { v: r })).join('')}</div></section>`;
-    main = `<div class="wrap"><div><h1>Skład dla ${n} graczy</h1><p class="lead">Weź gotowy zestaw albo zaznacz postacie ręcznie.</p></div>${btn('preset', 'Użyj gotowego zestawu')}</div>${errs(e)}
+    main = `<div class="wrap"><div><h1>Skład dla ${n} graczy</h1><p class="lead"><b>Pierwsza rozgrywka${n === 8 ? ' (z instrukcji)' : ''}.</b> ${esc(R.PRESETS[n] ? R.PRESETS[n].why : '')}</p></div>${R.activePreset(S) ? '' : btn(S.players.some(p => p.token) ? 'askpreset' : 'preset', 'Użyj tego składu')}</div>${presetTip()}${errs(e)}
       <div class="cast">${group('townsfolk', 0)}<div class="col">${group('outsider', 1)}${group('minion', 2)}${group('demon', 3)}</div></div>
       ${S.roles.includes('drunk') ? `<div class="extra"><h3>Jaki żeton dostanie Pijak?</h3>${roleSelect('drunkAs', S.drunkAs, R.ofType('townsfolk').filter(r => !S.roles.includes(r)))}</div>` : ''}
       <div class="extra">${n >= 7 ? `<h3>Blefy dla Demona: ${S.bluffs.length} z 3</h3><div class="chips">${R.bluffPool(S).map(r => btn('bluff', pl(r), S.bluffs.includes(r) ? 'chip on' : 'chip', { v: r }, S.bluffs.length >= 3 && !S.bluffs.includes(r))).join('')}</div>${btn('autobluff', 'Zaproponuj blefy', 'small')}` : '<p class="note">Przy 5-6 graczach źli się nie poznają i nie ma blefów.</p>'}</div>`;
@@ -277,7 +282,7 @@ function setupView() {
     foot = `<span class="count">Zostało: ${left}</span>` + nav('read', 'Sprawdź krąg', 'check', left > 0);
   } else {
     const e = R.assignErrors(S), ft = S.roles.includes('fortuneteller');
-    return `<div class="book">${setupTop()}<main class="split"><section>${corners}${circle()}</section><aside class="panel"><h2>Sprawdź po kolei</h2><p>Czy każde miejsce ma właściwy żeton?</p>
+    return `<div class="book">${setupTop()}<main class="split"><section>${corners}${circle()}</section><aside class="panel"><h2>Sprawdź po kolei</h2><p>Czy każde miejsce ma właściwy żeton?</p>${presetTip()}
       ${S.players.filter(p => p.perceived).map(p => `<p class="note">${nm(p.id)} · Pijak · myśli, że to ${pl(p.perceived)}</p>`).join('')}
       ${ft ? `<label>Fałszywy trop Jasnowidza (dobry gracz)</label>${chips(S.players.filter(p => !R.isEvil(p)), [S.redHerring].filter(Boolean), 'seat')}<p class="note">Jasnowidz przy tej osobie zawsze usłyszy „tak”. ${S.redHerring === (C.suggestRedHerring(S) || {}).id ? 'Propozycja: ' + esc(C.suggestRedHerring(S).why) : 'To twój wybór.'}</p>` : ''}${errs(e)}
       <div class="row2">${btn('phase', 'Popraw żetony', 'small', { v: 'assign' })}${btn('phase', 'Popraw miejsca', 'small', { v: 'seats' })}</div>${act(btn('begin', 'Rozpocznij noc I', 'main', {}, e.length > 0))}</aside></main></div>`;
@@ -387,7 +392,8 @@ const A = {
   addp: () => commit('Dodanie miejsca', s => { R.addPlayer(s); R.clearAssign(s); }),
   delp: d => commit('Usunięcie miejsca', s => { s.players = s.players.filter(p => p.id !== d.id); R.clearAssign(s); }),
   move: d => commit('Zmiana kolejności', s => { const i = s.players.findIndex(p => p.id === d.id), [p] = s.players.splice(i, 1); s.players.splice(i + +d.v, 0, p); }),
-  preset: () => commit('Gotowy zestaw', s => R.applyPreset(s)),
+  askpreset: () => ask('Użyć gotowego składu? Wpisane żetony graczy zostaną usunięte.', [['preset', 'Użyj tego składu', 'main']]),
+  preset: () => { ui.confirm = null; commit('Gotowy zestaw', s => R.applyPreset(s)); },
   role: d => commit('Zmiana składu', s => {
     s.roles = toggle(s.roles, d.v, 99); if (!s.roles.includes('drunk') || s.roles.includes(s.drunkAs)) s.drunkAs = null;
     s.bluffs = s.bluffs.filter(b => R.bluffPool(s).includes(b)); R.clearAssign(s);
@@ -399,6 +405,7 @@ const A = {
     R.assignToken(s, s.players[s.assignAt].id, d.v);
     const n = s.players.length; for (let k = 1; k < n; k++) { const i = (s.assignAt + k) % n; if (!s.players[i].token) { s.assignAt = i; break; } }
   }),
+  toname: d => { const e = app.querySelector(`[data-name="${d.id}"]`); if (e) { e.focus(); e.select(); } },
   goto: d => draft(s => { s.assignAt = s.players.findIndex(p => p.id === d.id); }),
   begin: () => commit('Początek gry', s => { R.log(s, 'Gra rozpoczęta.'); R.startNight(s); }),
   rotate: () => draft(s => { s.rot = (s.rot + 1) % s.players.length; }),
@@ -485,8 +492,11 @@ app.addEventListener('change', e => {
   else if (c === 'drunkAs') commit('Żeton Pijaka', s => { s.drunkAs = v || null; s.bluffs = s.bluffs.filter(b => b !== v); R.clearAssign(s); });
   else if (c.startsWith('crole:') && v) commit('Korekta postaci', s => { R.correctRole(s, c.slice(6), v); s.draft = {}; });
 });
+const markMini = id => app.querySelectorAll('.ms').forEach(x => x.classList.toggle('on', x.dataset.id === id));
+app.addEventListener('focusin', e => { if (e.target.dataset.name) markMini(e.target.dataset.name); });
+app.addEventListener('focusout', e => { if (e.target.dataset.name) markMini(null); });
 app.addEventListener('input', e => {
-  const t = e.target;
+  const t = e.target, m = t.dataset.name && app.querySelector(`[data-mini="${t.dataset.name}"]`); if (m) m.textContent = t.value.trimStart().slice(0, 24);
   if (t.dataset.name) draft(s => { R.player(s, t.dataset.name).name = t.value.trimStart().slice(0, 24); }, true);
   if (t.dataset.search) { const q = norm(t.value.trim()); app.querySelectorAll('.rc').forEach(x => { x.hidden = !x.dataset.k.includes(q); }); }
 });

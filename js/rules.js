@@ -13,18 +13,41 @@ export const COUNTS = {
 };
 const TYPES = ['townsfolk', 'outsider', 'minion', 'demon'];
 
+// Składy na pierwszą rozgrywkę. Role są już po zmianie Barona. why = opis, tip = tylko dla Kronikarza.
 export const PRESETS = {
-  5: { roles: ['empath', 'fortuneteller', 'ravenkeeper', 'poisoner', 'imp'], bluffs: [] },
-  6: { roles: ['chef', 'empath', 'undertaker', 'butler', 'poisoner', 'imp'], bluffs: [] },
-  7: { roles: ['washerwoman', 'empath', 'fortuneteller', 'undertaker', 'virgin', 'poisoner', 'imp'], bluffs: ['chef', 'monk', 'soldier'] },
-  8: { roles: ['chef', 'empath', 'fortuneteller', 'undertaker', 'virgin', 'drunk', 'scarletwoman', 'imp'], drunkAs: 'investigator', bluffs: ['washerwoman', 'monk', 'soldier'] },
-  9: { roles: ['chef', 'empath', 'fortuneteller', 'undertaker', 'monk', 'drunk', 'butler', 'scarletwoman', 'imp'], drunkAs: 'investigator', bluffs: ['washerwoman', 'soldier', 'virgin'] },
-  10: { roles: ['washerwoman', 'chef', 'empath', 'fortuneteller', 'undertaker', 'ravenkeeper', 'slayer', 'poisoner', 'scarletwoman', 'imp'], bluffs: ['investigator', 'monk', 'soldier'] },
-  11: { roles: ['washerwoman', 'chef', 'empath', 'fortuneteller', 'undertaker', 'ravenkeeper', 'slayer', 'drunk', 'poisoner', 'scarletwoman', 'imp'], drunkAs: 'investigator', bluffs: ['librarian', 'monk', 'soldier'] },
-  12: { roles: ['washerwoman', 'chef', 'empath', 'fortuneteller', 'undertaker', 'ravenkeeper', 'slayer', 'drunk', 'butler', 'poisoner', 'scarletwoman', 'imp'], drunkAs: 'investigator', bluffs: ['virgin', 'monk', 'soldier'] },
-  13: { roles: ['washerwoman', 'investigator', 'chef', 'empath', 'fortuneteller', 'undertaker', 'ravenkeeper', 'slayer', 'virgin', 'poisoner', 'spy', 'scarletwoman', 'imp'], bluffs: ['monk', 'soldier', 'mayor'] },
-  14: { roles: ['washerwoman', 'investigator', 'chef', 'empath', 'fortuneteller', 'undertaker', 'ravenkeeper', 'slayer', 'virgin', 'drunk', 'poisoner', 'spy', 'scarletwoman', 'imp'], drunkAs: 'librarian', bluffs: ['monk', 'soldier', 'mayor'] },
-  15: { roles: ['washerwoman', 'investigator', 'chef', 'empath', 'fortuneteller', 'undertaker', 'ravenkeeper', 'slayer', 'virgin', 'drunk', 'butler', 'poisoner', 'spy', 'scarletwoman', 'imp'], drunkAs: 'librarian', bluffs: ['monk', 'soldier', 'mayor'] },
+  5: { roles: ["chef", "empath", "soldier", "poisoner", "imp"], drunkAs: null, bluffs: [],
+    why: "Kucharz daje pierwszy trop, Empatka sprawdza sąsiadów, a Żołnierz może przetrwać noc.",
+    tip: "Źli się nie znają. Nie pokazuj Czartowi blefów. Gdy Truciciel zatruje Żołnierza, ochrona przestaje działać." },
+  6: { roles: ["washerwoman", "empath", "soldier", "drunk", "scarletwoman", "imp"], drunkAs: "chef", bluffs: [],
+    why: "Praczka ma z kim porozmawiać od rana. Pijak dostaje jedną liczbę, więc łatwo poprowadzić jego pozorną zdolność.",
+    tip: "Praczce pokaż np. Żołnierza i wskaż Żołnierza oraz inną osobę. Pijakowi jako Kucharzowi możesz pokazać 1 zamiast 0 lub 0 zamiast 1. Pomiń poznanie zła i blefy." },
+  7: { roles: ["washerwoman", "chef", "empath", "undertaker", "soldier", "scarletwoman", "imp"], drunkAs: null, bluffs: ["monk", "ravenkeeper", "fortuneteller"],
+    why: "Najprostszy start dla większej grupy. Dwa tropy na początek, później Empatka i Grabarz. Bez zatrucia i Pijaka.",
+    tip: "Praczce pokaż np. żeton Kucharza, a potem Kucharza i drugą osobę. Nie ujawniaj grupie, że w tym składzie informacje są wiarygodne." },
+  8: { roles: ["chef", "empath", "fortuneteller", "undertaker", "virgin", "drunk", "scarletwoman", "imp"], drunkAs: "investigator", bluffs: ["washerwoman", "monk", "soldier"],
+    why: "Zestaw z instrukcji. Dużo tematów do rozmowy, a Szkarłatna Dama daje złu szansę po wczesnej stracie Czarta.",
+    tip: "Pijakowi jako Detektywowi możesz wskazać dwóch dobrych i pokazać Truciciela. Taki Detektyw nie wywoła egzekucji przy nominacji Dziewicy. Ustaw fałszywy trop." },
+  9: { roles: ["washerwoman", "empath", "fortuneteller", "undertaker", "monk", "drunk", "butler", "scarletwoman", "imp"], drunkAs: "chef", bluffs: ["soldier", "ravenkeeper", "investigator"],
+    why: "Mnich chroni, Lokaj obserwuje głosowanie, a Pijak wprowadza jedną niepewną liczbę.",
+    tip: "Pijak dostaje żeton Kucharza. Wyjaśnij Lokajowi prywatnie, że chodzi o głos jego pana w tym samym głosowaniu." },
+  10: { roles: ["washerwoman", "chef", "empath", "fortuneteller", "undertaker", "monk", "slayer", "poisoner", "scarletwoman", "imp"], drunkAs: null, bluffs: ["soldier", "ravenkeeper", "mayor"],
+    why: "Dwóch Sług wprowadza zatrucie i sukcesję. Pogromca ma okazję do publicznego działania.",
+    tip: "Najpierw rozstrzygnij truciznę. Przy strzale Pogromcy sprawdź stan obu stron i możliwość przejęcia roli przez Damę." },
+  11: { roles: ["washerwoman", "chef", "empath", "fortuneteller", "undertaker", "monk", "virgin", "butler", "poisoner", "scarletwoman", "imp"], drunkAs: null, bluffs: ["soldier", "ravenkeeper", "slayer"],
+    why: "Lokaj wprowadza prostą zależność między graczami. Jedynym źródłem zatrucia jest Truciciel.",
+    tip: "Sprawdź pierwszą nominację Dziewicy przed głosowaniem. Lokaj jest Odmieńcem, więc sam jej nie aktywuje." },
+  12: { roles: ["washerwoman", "librarian", "chef", "empath", "fortuneteller", "undertaker", "monk", "drunk", "butler", "poisoner", "scarletwoman", "imp"], drunkAs: "soldier", bluffs: ["ravenkeeper", "slayer", "mayor"],
+    why: "Bibliotekarka może ujawnić istnienie Pijaka. Pozorny Żołnierz nie wymaga dodatkowego budzenia.",
+    tip: "Bibliotekarce możesz pokazać Pijaka oraz wskazać osobę z żetonem Żołnierza i drugiego gracza. Pijak nie jest chroniony przed Czartem." },
+  13: { roles: ["washerwoman", "librarian", "chef", "empath", "fortuneteller", "undertaker", "monk", "drunk", "butler", "poisoner", "scarletwoman", "baron", "imp"], drunkAs: "soldier", bluffs: ["ravenkeeper", "investigator", "slayer"],
+    why: "Baron dodaje dwóch Odmieńców. Po przygotowaniu nie wymaga obsługi nocnej, a w grze nie ma Szpiega.",
+    tip: "Bazowo jest 9 Mieszczan i 0 Odmieńców. Po Baronie jest 7 i 2. Żeton Żołnierza należy do Pijaka." },
+  14: { roles: ["washerwoman", "librarian", "chef", "empath", "fortuneteller", "undertaker", "ravenkeeper", "drunk", "butler", "saint", "poisoner", "scarletwoman", "baron", "imp"], drunkAs: "soldier", bluffs: ["monk", "investigator", "slayer"],
+    why: "Krukarz daje dobrym trop po nocnej śmierci. Święty wprowadza ryzyko przy egzekucji.",
+    tip: "Bibliotekarce możesz pokazać Świętego. Przy jego egzekucji sprawdź, czy był zatruty. Krukarza obudź tylko po śmierci nocą." },
+  15: { roles: ["washerwoman", "librarian", "chef", "empath", "fortuneteller", "undertaker", "monk", "drunk", "butler", "recluse", "saint", "poisoner", "scarletwoman", "baron", "imp"], drunkAs: "soldier", bluffs: ["ravenkeeper", "investigator", "slayer"],
+    why: "Baron pozwala zagrać bez Szpiega. W zamian występują wszyscy czterej Odmieńcy. To najbardziej wymagający skład na tej liście.",
+    tip: "Na początek potraktuj Pustelnika zgodnie z prawdziwą drużyną. Przy kolejnych sprawdzeniach rozstrzygaj jego zdolność osobno. Nie dodawaj kolejnych Odmieńców." },
 };
 
 // ---------- Przygotowanie ----------
@@ -79,6 +102,10 @@ export function suggestBluffs(s) {
   const order = ['washerwoman', 'monk', 'soldier', 'chef', 'librarian', 'virgin', 'investigator', 'ravenkeeper', 'slayer', 'mayor', 'undertaker', 'empath', 'fortuneteller', 'saint', 'recluse', 'butler'];
   const pool = bluffPool(s);
   return order.filter(r => pool.includes(r)).slice(0, 3);
+}
+export function activePreset(s) { // gotowy skład, dopóki nikt go nie zmienił
+  const p = PRESETS[s.players.length], key = r => [...r].sort().join();
+  return p && key(p.roles) === key(s.roles) && (p.drunkAs || null) === (s.drunkAs || null) ? p : null;
 }
 export function applyPreset(s) {
   const p = PRESETS[s.players.length]; if (!p) return;
