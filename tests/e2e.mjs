@@ -17,7 +17,7 @@ const open = async () => { await tap('unlock'); await tap('open'); };
 const seat = i => page.locator(`.seat[data-id="p${i}"]`).click().then(() => wait(120));
 const noSecrets = async () => { const h = await page.content(); for (const r of ['Szkarłatna', 'Jasnowidz', 'Pijak', 'Trucic', 'Grabarz', 'Fałszywy']) assert.ok(!h.includes(r), 'sekret w DOM: ' + r); };
 
-await page.goto(URL_); await page.waitForSelector('.offline.okay', { timeout: 15000 }); await shot('01-start');
+await page.goto(URL_); await page.waitForFunction(() => document.querySelectorAll('.offline.okay').length === 2, null, { timeout: 15000 }); await shot('01-start');
 if (process.argv[4] !== 'uklad') {
 await tap('new'); const names = ['Ania', 'Kuba', 'Ola', 'Bartek', 'Magda', 'Jan', 'Iga', 'Leon'];
 for (let i = 0; i < 8; i++) await page.locator('[data-name]').nth(i).fill(names[i]);

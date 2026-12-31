@@ -1,0 +1,4 @@
+dzien.mp3: "Medieval Market", Tabletop Audio, https://tabletopaudio.com
+noc.mp3: "Village of the Damned", Tabletop Audio, https://tabletopaudio.com
+Licencja: CC BY-NC-ND 4.0, https://creativecommons.org/licenses/by-nc-nd/4.0/
+Pliki bez zmian, zmieniono tylko nazwy.

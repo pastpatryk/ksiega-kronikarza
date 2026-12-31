@@ -5,6 +5,7 @@ import * as store from './store.js';
 import { icon, clock, hands, face, needle, AXIS } from './icons.js';
 import { glyph } from './medallions.js';
 import { rich, playerText } from './text.js';
+import * as M from './music.js';
 
 const { ROLES } = R;
 const app = document.getElementById('app');
@@ -320,7 +321,7 @@ function bookView() {
     : S.phase === 'night' ? nightPanel() : dayPanel();
   return `<div class="book"><header class="top"><div class="title">${R.whenLabel(S)}</div><nav>
     ${tool('askundo', 'undo', 'Cofnij', {}, !U.length)}${tool('sheet', 'people', 'Gracze', { v: 'players' })}${tool('sheet', 'note', 'Notatki', { v: 'notes' })}${tool('sheet', 'book', 'Poradnik', { v: 'guide' })}${tool('sheet', 'history', 'Historia', { v: 'history' })}${tool('market', 'ring', 'Rynek')}${tool('curtain', 'shade', 'Zasłoń', {}, false, 'shade')}</nav></header>
-    <main class="split"><section>${corners}${circle(pickable)}${btn('rotate', icon('rotate') + 'Obróć', 'small rot')}</section><aside class="panel">
+    <main class="split"><section>${corners}${circle(pickable)}${btn('rotate', icon('rotate') + 'Obróć', 'small rot')}${musicBtn()}</section><aside class="panel">
     ${w ? `<div class="win"><b>${w.team === 'good' ? 'Dobro zwycięża' : 'Zło zwycięża'}?</b><p>${esc(w.reason)}</p>${btn('win', 'Zakończ grę', 'main')}${btn('nowin', 'Graj dalej', '')}</div>` : ''}${panel}</aside></main></div>`;
 }
 function ring(players, inner) {
@@ -330,22 +331,23 @@ function ring(players, inner) {
 function marketView() {
   const v = R.publicView(S), living = v.players.filter(p => p.alive).length;
   return `<div class="public">${ring(v.players.map((p, i) => ({ name: p.name, art: `<span class="disc">${i + 1}</span>`, cls: p.alive ? 'plain' : 'plain dead', html: p.alive ? '<i>żyje</i>' : `<i>${dead} ${p.vote ? 'ma głos' : 'bez głosu'}</i>` })), hub(v.title, `Żyje ${living} z ${v.players.length}`))}
-    <div class="strip">${v.votes.map(x => `<span>${esc(x.name)}: <b>${votes(x.count)}</b> (próg ${x.threshold})</span>`).join('')}${btn('curtain', icon('shade') + 'Zasłoń')}</div></div>`;
+    <div class="strip">${v.votes.map(x => `<span>${esc(x.name)}: <b>${votes(x.count)}</b> (próg ${x.threshold})</span>`).join('')}${musicBtn()}${btn('curtain', icon('shade') + 'Zasłoń')}</div></div>`;
 }
 function spyShow(title, fake) {
   const v = fake ? R.spyFake(S, R.currentStep(S).pid) : R.spyView(S);
-  return `<div class="public">${ring(v.players.map(p => ({ name: p.name, art: disc(p.role), cls: (p.alive ? '' : 'dead ') + team(p.role), html: `<i>${pl(p.role)}${p.alive ? '' : ' ' + dead}</i>${p.marks.length ? `<small>${p.marks.join(' · ')}</small>` : ''}` })), hub(title, ''))}<div class="strip">${btn('curtain', icon('shade') + 'Zasłoń')}</div></div>`;
+  return `<div class="public">${ring(v.players.map(p => ({ name: p.name, art: disc(p.role), cls: (p.alive ? '' : 'dead ') + team(p.role), html: `<i>${pl(p.role)}${p.alive ? '' : ' ' + dead}</i>${p.marks.length ? `<small>${p.marks.join(' · ')}</small>` : ''}` })), hub(title, ''))}<div class="strip">${musicBtn()}${btn('curtain', icon('shade') + 'Zasłoń')}</div></div>`;
 }
 function cardView() {
   const c = ui.cards[ui.card];
   return `<button type="button" class="show" data-a="nextcard"><span class="dia a"></span><span class="dia z"></span>${c.title ? `<span class="ct">${c.title}</span>` : ''}${c.big ? `<span class="cb">${c.big}</span>` : ''}${c.roles ? `<span class="crs${c.roles.length === 1 ? ' one' : ''}">${c.roles.map(r => `<span class="cr"><span class="disc">${r.art}</span>${r.pl}<small>${r.en}</small></span>`).join('')}</span>` : ''}${c.sub ? `<span class="cs">${c.sub}</span>` : ''}</button>`;
 }
-const curtainView = () => `<div class="curtain">${clock(new Date())}<div class="cbtn">${ui.unlock ? btn('open', 'Otwórz Księgę', 'main') + btn('curtain', 'Zostaw zasłonę', 'ghost') + btn('exit', 'Ekran startowy', 'ghost') : `<button type="button" class="b hold" data-hold="1" data-a="unlock">Przytrzymaj, żeby otworzyć</button>`}</div></div>`;
+const musicBtn = () => S && M.trackFor(S.phase) ? btn('music', icon(M.music.on ? 'sound' : 'mute') + (M.music.on ? 'Muzyka' : 'Bez muzyki'), 'small rot mus') : '';
+const curtainView = () => `<div class="curtain">${clock(new Date())}${musicBtn()}<div class="cbtn">${ui.unlock ? btn('open', 'Otwórz Księgę', 'main') + btn('curtain', 'Zostaw zasłonę', 'ghost') + btn('exit', 'Ekran startowy', 'ghost') : `<button type="button" class="b hold" data-hold="1" data-a="unlock">Przytrzymaj, żeby otworzyć</button>`}</div></div>`;
 function startView() {
   const off = ui.offline === true ? icon('check') + 'Gotowe do gry bez internetu' : ui.offline === false ? 'Pobieranie plików. Nie wyłączaj internetu.' : 'Tryb offline niedostępny w tej przeglądarce';
   return `<div class="start">${clock(new Date())}<h1>Księga Kronikarza</h1><p class="sub">Trouble Brewing · 5-15 graczy</p>
     ${S ? btn('resume', 'Wznów grę', 'main') : ''}${btn(S ? 'asknew' : 'new', 'Nowa gra', S ? '' : 'main')}${btn('sheet', 'Poradnik', '', { v: 'guide' })}
-    <p class="offline ${ui.offline ? 'okay' : ''}">${off}</p>${ui.update ? btn('update', 'Zainstaluj nową wersję', 'small') : ''}
+    <p class="offline ${ui.offline ? 'okay' : ''}">${off}</p><p class="offline ${M.music.ready ? 'okay' : ''}">${M.music.ready ? icon('check') + 'Muzyka pobrana' : M.music.failed ? 'Muzyka niepobrana. Otwórz aplikację z internetem.' : 'Pobieranie muzyki.'}</p>${ui.update ? btn('update', 'Zainstaluj nową wersję', 'small') : ''}
     ${navigator.standalone === false ? '<p class="note">W Safari wybierz Udostępnij, potem „Do ekranu początkowego”, i uruchamiaj Księgę z ikony.</p>' : ''}</div>`;
 }
 
@@ -353,7 +355,7 @@ function startView() {
 function sheetView() {
   const v = ui.sheet; let t = '', b = '';
   if (v === 'guide') {
-    t = 'Poradnik'; b = `<input class="search" data-search="1" placeholder="Szukaj po polsku lub angielsku" autocomplete="off" autocorrect="off">${R.ROLE_IDS.map(r => roleCard(r)).join('')}`;
+    t = 'Poradnik'; b = `<input class="search" data-search="1" placeholder="Szukaj po polsku lub angielsku" autocomplete="off" autocorrect="off">${R.ROLE_IDS.map(r => roleCard(r)).join('')}<p class="note credit">Muzyka: „Medieval Market” i „Village of the Damned”, Tabletop Audio (tabletopaudio.com), licencja CC BY-NC-ND 4.0.</p>`;
   } else if (v === 'history') {
     t = 'Historia'; b = `<ol class="log">${[...S.log].reverse().map(l => `<li><b>${l.when}</b> ${esc(l.text)}</li>`).join('') || '<li>Jeszcze pusto.</li>'}</ol>`;
   } else if (v === 'notes') {
@@ -390,7 +392,7 @@ function render() {
   if (['start', 'book'].includes(v)) { if (ui.sheet) h += sheetView(); if (ui.confirm) h += confirmView(); }
   if (saveError) h += `<div class="toast">Nie udało się zapisać ostatniej zmiany. Zostaw aplikację otwartą. ${btn('retry', 'Spróbuj ponownie', 'small')}</div>`;
   document.body.dataset.theme = S && ['day', 'noms', 'dusk', 'end', 'seats', 'roles', 'bag', 'read', 'assign', 'check'].includes(S.phase) && ['book', 'market'].includes(v) ? 'light' : 'dark';
-  app.innerHTML = h; aim();
+  app.innerHTML = h; aim(); M.play(v !== 'start' && S ? M.trackFor(S.phase) : null);
   if (keep) app.querySelectorAll('.panel,.page,.sbody').forEach((e, i) => { if (keep[i]) e.scrollTop = keep[i]; });
 }
 const go = (view, extra = {}) => { Object.assign(ui, { view, sheet: null, confirm: null, unlock: false, cards: [], card: 0, peek: false }, extra); render(); };
@@ -443,6 +445,7 @@ const A = {
   toname: d => { const e = app.querySelector(`[data-name="${d.id}"]`); if (e) { e.focus(); e.select(); } },
   goto: d => draft(s => { s.assignAt = s.players.findIndex(p => p.id === d.id); }),
   begin: () => commit('Początek gry', s => { R.log(s, 'Gra rozpoczęta.'); R.startNight(s); }),
+  music: () => { M.toggle(M.trackFor(S.phase)); render(); },
   rotate: () => draft(s => { s.rot = (s.rot + 1) % s.players.length; }),
   seat: d => {
     const p = R.player(S, d.id), x = S.draft;
@@ -554,6 +557,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { clearTimeout(timer); clearTimeout(holdT); if (S) { guard(store.save(S)); if (ui.view !== 'start') go('curtain'); } } else wake();
 });
 document.addEventListener('pointerdown', wake, { once: true });
+['pointerup', 'touchend', 'click'].forEach(t => document.addEventListener(t, M.retry));
+M.load().then(() => { if (ui.view === 'start' && !ui.sheet && !ui.confirm) render(); });
 async function offline() {
   if (!('serviceWorker' in navigator)) return;
   ui.offline = false;

@@ -184,3 +184,5 @@ textarea{font:500 17px/1.45 var(--ui);width:100%;padding:10px 14px;border:1px so
 .draw .ex{font:italic 400 19px/1.45 var(--say);color:#CFC5B4}.draw .ex span{font:700 15px var(--name);font-style:normal;color:#E3C48F;margin-right:5px}
 .cs{font:500 clamp(20px,2.6vw,28px)/1.35 var(--ui);color:#E3C48F;max-width:26em}
 .draw .star{font-size:17px;color:#ADA495}
+.rot.mus{left:auto;right:28px}.credit{margin-top:24px}
+.curtain .mus{bottom:auto;top:calc(20px + env(safe-area-inset-top));z-index:2}.strip .mus{position:static}
