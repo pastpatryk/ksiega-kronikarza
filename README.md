@@ -32,3 +32,7 @@ Nie otwieraj Księgi w dwóch kartach naraz. Zasłona chroni przed przypadkowym 
 
 ## Testy
 `npm test`, a próba w przeglądarce: `python3 -m http.server 8765`, potem `node tests/e2e.mjs <ścieżka playwright> <katalog zrzutów> partia` (oraz `uklad`).
+
+## Główne założenie: asystent
+
+Kronikarz ma móc poprowadzić całą grę bez czytania almanachu. Każda kolejka w nocy odpowiada więc na te same pytania: co robi postać, kto decyduje, co zrobić krok po kroku, co dokładnie pokazać, dlaczego właśnie to i co zmienia zatrucie lub Pijak (z konkretną alternatywą). Propozycję zawsze można zmienić. Teksty i propozycje są w `js/coach.js`, a testy w `tests/coach.test.js` pilnują, żeby żadna kolejka nie miała luk.

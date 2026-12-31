@@ -1,5 +1,6 @@
 import content from './content.js';
 import * as R from './rules.js';
+import * as C from './coach.js';
 import * as store from './store.js';
 
 const { ROLES } = R;
@@ -64,7 +65,7 @@ const chips = (list, sel, action, off = () => false) => `<div class="chips">${li
 // ---------- Kroki nocy ----------
 const PICKS = { poisoner: 1, monk: 1, butler: 1, imp: 1, ravenkeeper: 1, fortuneteller: 2, washerwoman: 2, librarian: 2, investigator: 2 };
 const PAIRS = ['washerwoman', 'librarian', 'investigator'];
-const ROLE_SHOW = [...PAIRS, 'undertaker', 'ravenkeeper'];
+const ROLE_SHOW = ['undertaker', 'ravenkeeper'];
 function ensureDraft() {
   if (!S || S.phase !== 'night') return;
   const st = R.currentStep(S); if (!st || S.draft.key === st.key) return;
@@ -73,89 +74,76 @@ function ensureDraft() {
   S.draft = d;
 }
 const pickOk = st => p => PICKS[st.key] && !(['monk', 'butler', ...PAIRS].includes(st.key) && p.id === st.pid);
-const falseRole = real => { const b = R.bluffPool(S), g = b.find(r => r !== real); return R.isEvilRole(real) ? g : g || 'butler'; };
-function info(st) { // { base, legal, why, answer } dla kroku informacyjnego
-  const d = S.draft, me = R.player(S, st.pid), ok = R.works(S, me);
-  if (st.key === 'chef' || st.key === 'empath') {
-    const r = st.key === 'chef' ? R.chef(S) : R.empath(S, st.pid);
-    return { ...r, why: st.key === 'chef' ? `Par złych sąsiadów: ${r.base}.` : `Żywi sąsiedzi: ${r.neighbours.map(nm).join(' i ')}. Złych: ${r.base}.`, answer: d.answer ?? (ok ? r.base : r.base ? 0 : 1) };
-  }
-  if (st.key === 'fortuneteller') {
-    if (d.picks.length < 2) return null;
-    const r = R.fortune(S, d.picks); return { ...r, answer: d.answer ?? (ok ? r.base : !r.base) };
-  }
-  const id = st.key === 'undertaker' ? S.lastExec.pid : d.picks[0]; if (!id) return null;
-  const p = R.player(S, id), real = st.key === 'undertaker' ? S.lastExec.role : p.role;
-  return { base: real, legal: R.legalRolesFor(S, p, real), why: `${nm(id)}: ${pl(real)}.`, answer: d.answer ?? (ok ? real : falseRole(real)) };
-}
+const info = st => { const r = C.reading(S, st, S.draft.picks); return r && { ...r, answer: S.draft.answer ?? r.answer }; };
 const roleSelect = (action, val, list, none) => `<select data-c="${action}"><option value="">Wybierz postać…</option>${none ? `<option value="none"${val === 'none' ? ' selected' : ''}>0, brak Odmieńców</option>` : ''}${
   ['townsfolk', 'outsider', 'minion', 'demon'].map(t => { const l = list.filter(r => R.typeOf(r) === t); return l.length ? `<optgroup label="${TYPE_PL[t]}">${l.map(r => `<option value="${r}"${val === r ? ' selected' : ''}>${pl(r)} · ${ROLES[r].en}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>`;
-const DO = {
-  poisoner: 'Niech wskaże osobę do zatrucia.', monk: 'Niech wskaże inną osobę do ochrony.', butler: 'Niech wskaże swojego pana, inną osobę.',
-  imp: 'Niech wskaże ofiarę. Może wskazać siebie.', fortuneteller: 'Niech wskaże dwie osoby.', ravenkeeper: 'Śmierć tej nocy. Niech wskaże dowolną osobę.',
-  spy: 'Pokaż Księgę.', undertaker: 'Pokaż postać straconej osoby.', chef: 'Pokaż liczbę par.', empath: 'Pokaż liczbę złych sąsiadów.',
-  washerwoman: 'Pokaż postać i wskaż dwie osoby.', librarian: 'Pokaż postać i wskaż dwie osoby.', investigator: 'Pokaż postać i wskaż dwie osoby.',
-};
+const sec = (t, html, cls = '') => `<div class="sec ${cls}"><h4>${t}</h4>${html}</div>`;
+const para = t => `<p>${esc(t)}</p>`;
+function lesson(c) { return sec('Co robi ta postać?', para(c.what)) + sec('Kto podejmuje decyzję?', para(c.decides)) + sec('Co mam zrobić?', `<ol>${c.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`); }
+const tip = c => sec('Co mam pokazać?', `<p class="big">${esc(c.show)}</p>`, 'tip') + sec('Dlaczego właśnie to?', para(c.why) + (c.fact ? `<p class="note">${esc(c.fact)}</p>` : '') + (c.legalNote ? `<p class="note">${esc(c.legalNote)}</p>` : ''));
+const alt = (c, open) => `<details class="alt"${open ? ' open' : ''}><summary>${c.altTitle}</summary>${para(c.alt)}</details>`;
+const act = (...b) => `<div class="act">${b.join('')}</div>`;
 function nightPanel() {
   const st = R.currentStep(S);
   if (!st) return `<h2>Świt</h2><p>To już wszyscy. Odczekaj chwilę, żeby nikt nie zgadł, kto działał ostatni.</p>${btn('dawn', 'Przejdź do świtu', 'main')}`;
-  const d = S.draft, rest = R.upcoming(S).slice(1), next = `<p class="next">Potem: ${rest.length ? rest.map(x => stepName(x)).join(', ') : 'świt'}</p>`;
-  if (st.key === 'minioninfo') {
-    const m = S.players.filter(p => R.typeOf(p.role) === 'minion'), imp = S.players.find(p => p.role === 'imp');
-    return `<h2>Słudzy poznają Demona</h2><p>Obudź ${m.length > 1 ? 'Sługi' : 'Sługę'}: <b>${m.map(p => `${nm(p.id)} (${R.seatNo(S, p.id)})`).join(', ')}</b>.</p>
-      <p>${m.length > 1 ? 'Niech na siebie spojrzą. ' : ''}Pokaż kartę i wskaż: <b>${nm(imp.id)}</b>, miejsce ${R.seatNo(S, imp.id)}.</p>
-      ${btn('cards', 'Pokaż graczowi', 'main', { k: 'minion' })}${btn('skip', 'Gotowe, uśpij i dalej', '')}${next}`;
-  }
-  if (st.key === 'demoninfo') {
-    const m = S.players.filter(p => R.typeOf(p.role) === 'minion'), imp = S.players.find(p => p.role === 'imp');
-    return `<h2>Demon poznaje Sługi</h2><p>Obudź <b>${nm(imp.id)}</b>, miejsce ${R.seatNo(S, imp.id)}.</p>
-      <p>1. Pokaż kartę i wskaż: <b>${m.map(p => `${nm(p.id)} (${R.seatNo(S, p.id)})`).join(', ')}</b>.<br>2. Dotknij karty, żeby pokazać blefy: ${S.bluffs.map(pl).join(', ')}.</p>
-      ${btn('cards', 'Pokaż graczowi', 'main', { k: 'demon' })}${btn('skip', 'Gotowe, uśpij i dalej', '')}${next}`;
-  }
+  const d = S.draft, c = C.coach(S, st, d), rest = R.upcoming(S).slice(1), next = `<p class="next">Potem: ${rest.length ? rest.map(x => stepName(x)).join(', ') : 'świt'}</p>`;
+  const done = btn('skip', 'Gotowe, uśpij i dalej');
+  if (st.key === 'minioninfo') return `<h2>Słudzy poznają Demona</h2>${lesson(c)}${tip(c)}${alt(c)}${next}${act(btn('cards', 'Pokaż graczowi', 'main', { k: 'minion' }), done)}`;
+  if (st.key === 'demoninfo') return `<h2>Demon poznaje Sługi</h2>${lesson(c)}${tip(c)}<details><summary>Zmień blefy (${S.bluffs.length} z 3)</summary><div class="chips">${R.bluffPool(S).map(r => btn('bluff', pl(r), S.bluffs.includes(r) ? 'chip on' : 'chip', { v: r }, S.bluffs.length >= 3 && !S.bluffs.includes(r))).join('')}</div></details>
+    ${alt(c)}${next}${act(btn('cards', 'Pokaż graczowi', 'main', { k: 'demon' }, S.bluffs.length !== 3), done)}`;
   const p = R.player(S, st.pid), ok = R.works(S, p);
-  if (st.key.startsWith('notify')) return `<h2>Nowy Czart</h2><p>Obudź <b>${nm(p.id)}</b>, miejsce ${R.seatNo(S, p.id)}. Pokaż nową postać. ${st.key === 'notify2' ? 'Tej nocy już nie zabija.' : 'Za chwilę obudzisz tę osobę jako Czarta.'}</p>
-    ${btn('cards', 'Pokaż graczowi', 'main', { k: 'newimp' })}${btn('skip', 'Gotowe, uśpij i dalej')}${next}`;
-  let h = `<h2>${pl(st.key)} <small>${ROLES[st.key].en}</small></h2><p class="wake">Obudź <b>${nm(p.id)}</b>, miejsce ${R.seatNo(S, p.id)}. ${DO[st.key]}</p>`;
-  if (!ok) h += `<p class="warn">${p.role === 'drunk' ? `To Pijak. Prowadź jak postać ${pl(st.key)} i nie zdradzaj tego.` : 'Ta osoba jest zatruta.'} Zdolność nie działa. ${PICKS[st.key] === 1 && !['ravenkeeper'].includes(st.key) ? 'Wybór nie da skutku.' : 'Możesz przekazać prawdziwą lub fałszywą informację.'}</p>`;
-  if (PICKS[st.key]) h += chips(S.players, d.picks, 'seat', x => !pickOk(st)(x));
-  const full = d.picks.length === PICKS[st.key];
-  if (['poisoner', 'monk', 'butler'].includes(st.key)) return h + btn('pickdone', full ? `Zatwierdź: ${nm(d.picks[0])}` : 'Wskaż osobę', 'main', {}, !full) + btn('skip', 'Pomiń bez wyboru', 'ghost') + next;
+  if (st.key.startsWith('notify')) return `<h2>Nowy Czart</h2>${lesson(c)}${tip(c)}${alt(c)}${next}${act(btn('cards', 'Pokaż graczowi', 'main', { k: 'newimp' }), done)}`;
+  let h = `<h2>${pl(st.key)} <small>${ROLES[st.key].en}</small></h2><p class="wake">Obudź: <b>${nm(p.id)}</b>, miejsce ${R.seatNo(S, p.id)}</p>`;
+  if (!ok) h += `<p class="warn">${p.role === 'drunk' ? `To Pijak. Prowadź jak postać ${pl(st.key)} i nie zdradzaj tego.` : 'Ta osoba jest zatruta.'} Zdolność nie działa.</p>`;
+  h += lesson(c);
+  const full = d.picks.length === PICKS[st.key], pickers = PICKS[st.key] ? chips(S.players, d.picks, 'seat', x => !pickOk(st)(x)) : '';
+  if (['poisoner', 'monk', 'butler'].includes(st.key)) return h + sec('Kogo wskazuje gracz?', pickers) + tip(c) + alt(c, !ok) + next + act(btn('pickdone', full ? `Zatwierdź: ${nm(d.picks[0])}` : 'Wskaż osobę', 'main', {}, !full), btn('skip', 'Pomiń bez wyboru', 'ghost'));
   if (st.key === 'imp') {
-    let ready = full;
+    h += sec('Kogo wskazuje gracz?', pickers); let ready = full, label = 'Wskaż osobę';
     if (full) {
-      const pre = R.attackPreview(S, p.id, d.picks[0]);
-      h += `<p class="note">${pre.why} ${pre.dies ? '' : 'Nikt nie ginie.'}</p>`;
-      if (pre.mayor) h += `<label>Kto ginie?</label>${chips(S.players.filter(x => x.id !== d.picks[0]), [d.sub].filter(Boolean), 'sub')}<p class="note">${d.sub ? 'Zamiast Burmistrza: ' + nm(d.sub) + '. Ochrona nadal działa.' : 'Bez wyboru ginie Burmistrz.'}</p>`;
-      if (pre.dies && (d.sub || d.picks[0]) === p.id) {
+      const pre = R.attackPreview(S, p.id, d.picks[0]), { sub, heir } = attackPlan(); let effect = `<p>${esc(pre.why)}${pre.dies ? '' : ' Nikt nie ginie.'}</p>`;
+      if (pre.mayor) effect += `<p class="note">Propozycja: ${sub === C.suggestSubstitute(S, d.picks[0]).id ? '' : '(zmieniona przez ciebie) '}${esc(C.suggestSubstitute(S, d.picks[0]).why)}</p><label>Kto ginie?</label>${chips(S.players.filter(x => x.alive), [sub || d.picks[0]], 'sub')}`;
+      const victim = sub || d.picks[0];
+      if (pre.dies && victim === p.id) {
         const x = R.heirs(S);
-        if (x.forced) h += `<p class="note">Rolę przejmie Szkarłatna Dama: <b>${nm(x.forced)}</b>.</p>`;
-        else if (x.options.length) { h += `<label>Kto zostaje nowym Czartem?</label>${chips(x.options, [d.heir].filter(Boolean), 'heir')}`; ready = !!d.heir; }
-        else h += '<p class="warn">Nie ma żywego Sługi. Dobro wygra.</p>';
+        if (x.forced) effect += `<p>Rolę przejmie Szkarłatna Dama: <b>${nm(x.forced)}</b>.</p>`;
+        else if (x.options.length) effect += `<label>Kto zostaje nowym Czartem?</label>${chips(x.options, [heir], 'heir')}<p class="note">Propozycja: ${esc(C.suggestHeir(S).why)}</p>`;
+        else effect += '<p class="warn">Nie ma żywego Sługi. Dobro wygra.</p>';
       }
+      const blocked = !pre.dies || sub && R.shielded(S, R.player(S, sub));
+      if (pre.dies && blocked) effect += '<p>Ta osoba jest chroniona, więc nikt nie ginie.</p>';
+      label = blocked ? 'Zatwierdź: nikt nie ginie' : `Zatwierdź: ginie ${nm(victim)}`;
+      h += sec('Skutek ataku', effect, 'tip');
     }
-    return h + btn('attack', 'Zatwierdź atak', 'main', {}, !ready) + btn('skip', 'Nikt nie ginie, dalej', 'ghost') + next;
+    return h + tip(c) + alt(c, !ok) + next + act(btn('attack', label, 'main', {}, !ready), btn('skip', 'Pomiń bez ataku', 'ghost'));
   }
-  if (st.key === 'spy') return h + (ok ? '' : '<p class="note">Najprościej: nawiąż kontakt wzrokowy i uśpij albo świadomie pokaż prawdziwą Księgę.</p>') + btn('spy', 'Pokaż Księgę Szpiegowi', ok ? 'main' : '') + btn('skip', 'Gotowe, uśpij i dalej') + next;
-  let legal = true, ready = true, value = null;
+  if (st.key === 'spy') return h + tip(c) + alt(c, !ok) + next + act(btn('spy', ok ? 'Pokaż Księgę Szpiegowi' : 'Pokaż zmienioną Księgę', 'main', { v: ok ? '' : 'fake' }), ok ? '' : btn('spy', 'Pokaż prawdziwą'), done);
+  let legal = true, ready = true, change = '';
   if (PAIRS.includes(st.key)) {
-    h += `<label>Pokazana postać</label>${roleSelect('answer', d.answer, R.ofType(R.PAIR_TYPE[st.key]), st.key === 'librarian')}`;
     ready = d.answer === 'none' || !!d.answer && full; legal = R.pairLegal(S, st.key, d.picks, d.answer);
-    if (ready) h += `<p class="note">${d.answer === 'none' ? 'Pokazujesz zero.' : `${d.picks.map(id => `${nm(id)}: ${pl(R.player(S, id).role)}`).join(' · ')}`}</p>`;
+    change = `${btn('another', 'Zaproponuj inną parę', 'small')}${ok ? '' : btn('another', 'Zaproponuj prawdziwą', 'small', { v: 'true' })}<label>Pokazana postać</label>${roleSelect('answer', d.answer, R.ofType(R.PAIR_TYPE[st.key]), st.key === 'librarian')}<label>Wskazane osoby</label>${pickers}`;
   } else {
+    if (pickers) h += sec(`Kogo wskazuje gracz? ${d.picks.length} z ${PICKS[st.key]}`, pickers);
     const r = info(st); ready = !!r;
     if (r) {
-      value = r.answer; legal = r.legal.includes(value); h += `<p class="note">${r.why}</p>`;
-      if (ROLE_SHOW.includes(st.key)) h += `<label>Pokazana postać</label>${roleSelect('answer', value, R.ROLE_IDS)}`;
-      else if (st.key === 'fortuneteller') h += `<div class="seg">${[true, false].map(v => btn('ans', v ? 'TAK' : 'NIE', value === v ? 'on' : '', { v })).join('')}</div>`;
-      else h += `<div class="seg">${(st.key === 'empath' ? [0, 1, 2] : [0, 1, 2, 3, 4]).map(v => btn('ans', v, value === v ? 'on' : '', { v })).join('')}</div>`;
+      const v0 = r.answer; legal = r.legal.includes(v0);
+      if (ROLE_SHOW.includes(st.key)) change = `${v0 === r.truth ? '' : btn('ansrole', `Pokaż prawdę: ${pl(r.truth)}`, 'small', { v: r.truth })}${roleSelect('answer', v0, R.ROLE_IDS)}`;
+      else change = `<div class="seg">${(st.key === 'fortuneteller' ? [true, false] : st.key === 'empath' ? [0, 1, 2] : [0, 1, 2, 3, 4]).map(v => btn('ans', C.answerLabel(v), v0 === v ? 'on' : '', { v })).join('')}</div>${r.truth === v0 || ok ? '' : `<p class="note">Prawda to „${C.answerLabel(r.truth)}”. Też możesz ją pokazać.</p>`}`;
     }
   }
-  if (ready && ok) h += legal ? '<p class="okay">✓ Zgodne z zasadami</p>' : '<p class="warn">Ta zdolność działa, więc odpowiedź musi być zgodna z zasadami.</p>';
-  return h + btn('cards', 'Pokaż graczowi', 'main', { k: 'info' }, !ready) + btn('infodone', 'Przekazano, uśpij i dalej', '', {}, !ready) + next;
+  h += tip(c);
+  if (ready && ok) h += legal ? '<p class="okay">✓ Zgodne z zasadami</p>' : '<p class="warn">Ta zdolność działa, więc odpowiedź musi być zgodna z zasadami. Zmień ją.</p>';
+  if (change) h += sec('Zmień propozycję (decyzja należy do ciebie)', change);
+  return h + alt(c, !ok) + next + act(btn('cards', 'Pokaż graczowi', 'main', { k: 'info' }, !ready), btn('infodone', 'Przekazano, uśpij i dalej', '', {}, !ready));
+}
+function attackPlan() { // propozycja, dopóki Kronikarz nie wybierze inaczej
+  const d = S.draft, t = d.picks[0], st = R.currentStep(S), pre = R.attackPreview(S, st.pid, t);
+  const sub = pre.mayor ? d.sub === undefined || d.sub === null ? C.suggestSubstitute(S, t).id : d.sub === t ? null : d.sub : null;
+  return { sub, heir: pre.dies && (sub || t) === st.pid ? d.heir || C.suggestHeir(S).id : null };
 }
 const stepName = x => ({ minioninfo: 'Słudzy', demoninfo: 'Demon', notify: 'nowy Czart', notify2: 'nowy Czart' }[x.key] || `${pl(x.key)} (${nm(x.pid)})`);
 function answerOf(st) { return PAIRS.includes(st.key) ? S.draft.answer : info(st).answer; }
-function answerText(st) { const a = answerOf(st); return a === true ? 'TAK' : a === false ? 'NIE' : a === 'none' ? '0' : typeof a === 'number' ? String(a) : pl(a); }
+function answerText(st) { return C.answerLabel(answerOf(st)); }
 function makeCards(k) { // tylko dozwolone pola
   const role = id => ({ pl: pl(id), en: ROLES[id].en });
   if (k === 'minion') return [{ title: 'TO JEST DEMON' }];
@@ -188,9 +176,10 @@ function dayPanel() {
     const by = d.by, t = d.target, chk = by && t ? R.slayerCheck(S, by, t) : null;
     return `<h2>Strzał Pogromcy</h2><p>${!by ? 'Kto ogłasza, że jest Pogromcą?' : !t ? 'Kogo wskazuje?' : `${nm(by)} wskazuje: ${nm(t)}`}</p>
       ${!t ? chips(S.players, [by].filter(Boolean), 'seat', x => !dayPick(x)) : ''}
-      ${chk === 'yes' ? '<p class="note">Trafienie. Demon ginie. To nie jest egzekucja.</p>' + btn('slay', 'Zatwierdź trafienie', 'main', { v: 1 }) : ''}
-      ${chk === 'no' ? '<p class="note">Bez skutku. Powiedz tylko „Nic się nie dzieje” i nie tłumacz dlaczego.</p>' + btn('slay', 'Nic się nie dzieje', 'main', { v: '' }) : ''}
-      ${chk === 'ask' ? '<p class="note">To Pustelnik. Możesz uznać go za Demona i zabić albo nie.</p>' + btn('slay', 'Pustelnik ginie', '', { v: 1 }) + btn('slay', 'Nic się nie dzieje', '', { v: '' }) : ''}
+      ${chk ? sec('Dlaczego?', para(C.slayerWhy(S, by, t))) : para('Zdolność działa raz na grę. Strzelić może każdy, także blefując. Decyduje gracz, a ty ogłaszasz tylko skutek.')}
+      ${chk === 'yes' ? sec('Co mam powiedzieć?', `<p class="read">${nm(t)} ginie.</p>`, 'tip') + btn('slay', 'Zatwierdź trafienie', 'main', { v: 1 }) : ''}
+      ${chk === 'no' || chk === 'ask' ? sec('Co mam powiedzieć?', '<p class="read">Nic się nie dzieje.</p><p class="note">Nie tłumacz dlaczego.</p>', 'tip') + btn('slay', 'Nic się nie dzieje', 'main', { v: '' }) : ''}
+      ${chk === 'ask' ? btn('slay', 'Wolę, żeby Pustelnik zginął', '', { v: 1 }) : ''}
       ${btn('cleardraft', 'Anuluj', 'ghost')}`;
   }
   const st = R.standing(S), stand = `<p class="stand">${st.leader ? `Prowadzi <b>${nm(st.leader)}</b>, ${votes(st.top)}. Do objęcia prowadzenia: ${st.need}.` : st.tie ? `Remis po ${votes(st.top)}. Nikt nie prowadzi. Kolejna osoba potrzebuje ${st.need}.` : `Nikt nie prowadzi. Potrzeba ${votes(st.need)}.`}</p>`;
@@ -207,9 +196,9 @@ function dayPanel() {
   if (d.by && d.target) {
     const c = R.virginCheck(S, d.by, d.target);
     h += `<p><b>${nm(d.by)}</b> nominuje: <b>${nm(d.target)}</b></p>`;
-    if (c === 'yes') h += `<p class="warn">Dziewica. Natychmiastowa egzekucja: ${nm(d.by)}. Bez głosowania, dzień się kończy.</p>${btn('nominate', 'Zatwierdź egzekucję', 'main', { v: 1 })}`;
-    else if (c === 'ask') h += `<p class="warn">Dziewicę nominuje Szpieg. Czy ma się liczyć jako Mieszczanin?</p>${btn('nominate', 'Tak, egzekucja Szpiega', '', { v: 1 })}${btn('nominate', 'Nie, głosujemy', '', { v: '' })}`;
-    else h += btn('nominate', 'Obrona i głosowanie', 'main', { v: '' });
+    if (c === 'yes') h += `<p class="warn">Dziewica. Natychmiastowa egzekucja: ${nm(d.by)}. Bez głosowania.</p>${para(C.virginWhy(S, d.by, d.target))}${btn('nominate', 'Zatwierdź egzekucję', 'main', { v: 1 })}`;
+    else if (c === 'ask') h += `<p class="warn">${esc(C.virginWhy(S, d.by, d.target))}</p>${btn('nominate', 'Tak, egzekucja Szpiega', 'main', { v: 1 })}${btn('nominate', 'Nie, głosujemy', '', { v: '' })}`;
+    else h += (C.virginWhy(S, d.by, d.target) ? `<p class="note">${esc(C.virginWhy(S, d.by, d.target))}</p>` : '') + btn('nominate', 'Obrona i głosowanie', 'main', { v: '' });
     return h + btn('cleardraft', 'Zmień wybór', 'ghost');
   }
   h += `<label>${d.by ? `${nm(d.by)} nominuje… kogo?` : 'Kto nominuje?'}</label>${chips(S.players, [d.by].filter(Boolean), 'seat', x => !dayPick(x))}`;
@@ -260,7 +249,7 @@ function setupView() {
     const e = R.assignErrors(S), ft = S.roles.includes('fortuneteller');
     return `<div class="book">${setupTop()}<main class="split"><section>${circle(p => ft && !R.isEvil(p))}</section><aside class="panel"><h2>Sprawdź po kolei</h2><p>Czy każde miejsce ma właściwy żeton?</p>
       ${S.players.filter(p => p.perceived).map(p => `<p class="note">${nm(p.id)} · Pijak · myśli, że to ${pl(p.perceived)}</p>`).join('')}
-      ${ft ? `<label>Fałszywy trop Jasnowidza (dobry gracz)</label>${chips(S.players.filter(p => !R.isEvil(p)), [S.redHerring].filter(Boolean), 'seat')}` : ''}${errs(e)}
+      ${ft ? `<label>Fałszywy trop Jasnowidza (dobry gracz)</label>${chips(S.players.filter(p => !R.isEvil(p)), [S.redHerring].filter(Boolean), 'seat')}<p class="note">Jasnowidz przy tej osobie zawsze usłyszy „tak”. ${S.redHerring === (C.suggestRedHerring(S) || {}).id ? 'Propozycja: ' + esc(C.suggestRedHerring(S).why) : 'To twój wybór.'}</p>` : ''}${errs(e)}
       ${btn('begin', 'Rozpocznij noc I', 'main', {}, e.length > 0)}${btn('phase', 'Popraw żetony', '', { v: 'assign' })}${btn('phase', 'Popraw miejsca', '', { v: 'seats' })}</aside></main></div>`;
   }
   return `<div class="book">${setupTop()}<main class="page">${main}</main><footer class="foot">${foot}</footer></div>`;
@@ -287,8 +276,8 @@ function marketView() {
   return `<div class="public">${ring(v.players.map(p => ({ name: p.name, cls: p.alive ? '' : 'dead', html: p.alive ? '<i>żyje</i>' : `<i>✝ ${p.vote ? 'ma głos' : 'bez głosu'}</i>` })), `${clock}<div class="hubtext"><strong>${v.title}</strong><span>żyje ${living}</span></div>`)}
     <div class="strip">${v.votes.map(x => `<span>${esc(x.name)}: <b>${votes(x.count)}</b> (próg ${x.threshold})</span>`).join('')}${btn('curtain', 'Zasłoń')}</div></div>`;
 }
-function spyShow(title) {
-  const v = R.spyView(S);
+function spyShow(title, fake) {
+  const v = fake ? R.spyFake(S, R.currentStep(S).pid) : R.spyView(S);
   return `<div class="public dark">${ring(v.players.map(p => ({ name: p.name, cls: (p.alive ? '' : 'dead ') + team(p.role), html: `<i>${pl(p.role)}${p.alive ? '' : ' ✝'}</i>${p.marks.length ? `<small>${p.marks.join(' · ')}</small>` : ''}` })), `${clock}<div class="hubtext"><strong>${title}</strong></div>`)}<div class="strip">${btn('curtain', 'Zasłoń')}</div></div>`;
 }
 function cardView() {
@@ -333,7 +322,7 @@ function render() {
   ensureDraft();
   const v = ui.view, key = v + (S ? S.phase + (S.draft.key || '') + S.assignAt : '') + ui.sheet;
   const keep = key === lastView ? [...app.querySelectorAll('.panel,.page,.sbody')].map(e => e.scrollTop) : null; lastView = key;
-  let h = v === 'start' ? startView() : v === 'curtain' ? curtainView() : v === 'card' ? cardView() : v === 'market' ? marketView() : v === 'spy' ? spyShow('Księga') : v === 'reveal' ? spyShow('Koniec gry') : bookView();
+  let h = v === 'start' ? startView() : v === 'curtain' ? curtainView() : v === 'card' ? cardView() : v === 'market' ? marketView() : v === 'spy' ? spyShow('Księga', ui.fake) : v === 'reveal' ? spyShow('Koniec gry') : bookView();
   if (['start', 'book'].includes(v)) { if (ui.sheet) h += sheetView(); if (ui.confirm) h += confirmView(); }
   if (saveError) h += `<div class="toast">Nie udało się zapisać ostatniej zmiany. Zostaw aplikację otwartą. ${btn('retry', 'Spróbuj ponownie', 'small')}</div>`;
   document.body.dataset.theme = S && ['day', 'noms', 'dusk', 'end', 'seats', 'roles', 'bag', 'read', 'assign', 'check'].includes(S.phase) && ['book', 'market'].includes(v) || v === 'start' ? 'light' : 'dark';
@@ -358,6 +347,7 @@ const A = {
   phase: d => commit('Zmiana kroku przygotowania', s => {
     s.phase = d.v; s.draft = {};
     if (d.v === 'assign') { const i = s.players.findIndex(p => !p.token); if (i >= 0) s.assignAt = i; }
+    if (d.v === 'check' && s.roles.includes('fortuneteller') && !s.redHerring) s.redHerring = (C.suggestRedHerring(s) || {}).id || null;
   }),
   addp: () => commit('Dodanie miejsca', s => { R.addPlayer(s); R.clearAssign(s); }),
   delp: d => commit('Usunięcie miejsca', s => { s.players = s.players.filter(p => p.id !== d.id); R.clearAssign(s); }),
@@ -390,8 +380,16 @@ const A = {
     }
     ui.sheet = 'p:' + d.id; render();
   },
-  sub: d => draft(s => { s.draft.sub = s.draft.sub === d.id ? null : d.id; s.draft.heir = null; }), heir: d => draft(s => { s.draft.heir = d.id; }),
+  sub: d => draft(s => { s.draft.sub = d.id; s.draft.heir = null; }), heir: d => draft(s => { s.draft.heir = d.id; }),
   ans: d => draft(s => { s.draft.answer = d.v === 'true' ? true : d.v === 'false' ? false : +d.v; }),
+  ansrole: d => draft(s => { s.draft.answer = d.v; }),
+  another: d => draft(s => {
+    const st = R.currentStep(s), x = s.draft, old = JSON.stringify([x.picks, x.answer]);
+    for (let k = 0; k < 12; k++) {
+      x.variant = (x.variant || 0) + 1; const g = d.v ? R.truePair(s, st.key, st.pid, x.variant) : R.suggestPair(s, st.key, st.pid, { variant: x.variant });
+      x.picks = g.picks; x.answer = g.role; if (JSON.stringify([x.picks, x.answer]) !== old) break;
+    }
+  }),
   skip: () => { const n = stepName(R.currentStep(S)); commit(n, s => R.finishStep(s)); },
   pickdone: () => {
     const st = R.currentStep(S), t = S.draft.picks[0], p = R.player(S, st.pid), ok = R.works(S, p);
@@ -403,13 +401,13 @@ const A = {
     });
   },
   attack: () => {
-    const st = R.currentStep(S), { picks: [t], sub, heir } = S.draft;
+    const st = R.currentStep(S), t = S.draft.picks[0], { sub, heir } = attackPlan();
     commit('Atak Czarta', s => { R.finishStep(s, `Czart, ${R.nameOf(S, st.pid)}, atakuje: ${R.nameOf(S, t)}`); if (!R.attack(s, st.pid, t, { substitute: sub, heir })) R.log(s, 'Atak bez skutku.'); });
   },
   infodone: () => { const st = R.currentStep(S), who = S.draft.picks.map(id => R.nameOf(S, id)).join(', '); commit(stepName(st), s => R.finishStep(s, `${pl(st.key)}, ${R.nameOf(S, st.pid)}${who ? ': ' + who : ''} → ${answerText(st)}`)); },
   cards: d => showing('card', { cards: makeCards(d.k) }),
   nextcard: () => { if (ui.card < ui.cards.length - 1) { ui.card++; render(); } else go('curtain'); },
-  spy: () => showing('spy'), market: () => go('market'),
+  spy: d => showing('spy', { fake: !!d.v }), market: () => go('market'),
   reveal: () => ask('Pokazać wszystkim postacie i znaczniki?', [['doreveal', 'Pokaż', 'main']]), doreveal: () => go('reveal'),
   dawn: () => commit('Przejście do świtu', s => { s.phase = 'dawn'; s.draft = {}; }),
   startday: () => commit('Ogłoszenie świtu', s => { const d = R.nightDeaths(s).map(p => R.nameOf(s, p.id)); R.log(s, d.length ? 'Ogłoszono zgony: ' + d.join(', ') : 'Nikt nie zginął.'); R.startDay(s); }),
@@ -421,7 +419,8 @@ const A = {
   count: () => commit('Wynik głosowania', s => R.countVotes(s, R.voteOrder(s, R.openNom(s).target).map(p => p.id).filter(id => (s.draft.votes || []).includes(id)))),
   askclose: () => {
     const st = R.standing(S), l = st.leader;
-    ask(l ? `Zamknąć dzień? Najwięcej głosów: <b>${nm(l)}</b> (${st.top}).` : st.tie ? 'Remis na pierwszym miejscu. Zamknąć dzień bez egzekucji?' : 'Nikt nie osiągnął progu. Zamknąć dzień bez egzekucji?',
+    const why = `<br><br><small>${esc(C.closeWhy(S, l))}</small>`;
+    ask((l ? `Zamknąć dzień? Najwięcej głosów: <b>${nm(l)}</b> (${st.top}).` : st.tie ? 'Remis na pierwszym miejscu. Zamknąć dzień bez egzekucji?' : 'Nikt nie osiągnął progu. Zamknąć dzień bez egzekucji?') + why,
       l ? [['close', `Egzekucja: ${nm(l)}`, 'main', { id: l }], ['close', 'Bez egzekucji (korekta)', '', { id: '' }]] : [['close', 'Zamknij dzień', 'main', { id: '' }]]);
   },
   close: d => { ui.confirm = null; commit('Zamknięcie dnia', s => { R.endDay(s, d.id || null); endPhase(s); }); },

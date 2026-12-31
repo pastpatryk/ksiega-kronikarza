@@ -214,7 +214,7 @@ export function attackPreview(s, impId, targetId) {
   if (t.role === 'mayor' && works(s, t)) return { dies: true, mayor: true, why: 'Burmistrz: możesz wskazać inną ofiarę.' };
   return { dies: true, self: t.id === imp.id, why: t.id === imp.id ? 'Czart zabija siebie.' : 'Atak się udaje.' };
 }
-function shielded(s, t) {
+export function shielded(s, t) {
   if (s.protect && s.protect.target === t.id) {
     const m = player(s, s.protect.by);
     if (m.alive && works(s, m)) return 'Mnich chroni ten cel.';
@@ -284,12 +284,13 @@ export function pairLegal(s, key, picks, role) {
   if (!role || picks.length !== 2 || typeOf(role) !== t) return false;
   return picks.some(id => legalRolesFor(s, player(s, id)).includes(role));
 }
-function hash(str) { let h = 7; for (const c of str) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
+export function hash(str) { let h = 7; for (const c of str) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
 // Propozycja pary. Stała dla danej partii, Kronikarz może ją zmienić.
-export function suggestPair(s, key, pid) {
-  const t = PAIR_TYPE[key], me = player(s, pid), others = s.players.filter(p => p.id !== pid), h = hash(s.id + key);
+export const truePair = (s, key, pid, variant) => suggestPair(s, key, pid, { variant, truth: true });
+export function suggestPair(s, key, pid, { fake = false, variant = 0, truth = false } = {}) {
+  const t = PAIR_TYPE[key], me = player(s, pid), others = s.players.filter(p => p.id !== pid), h = hash(s.id + key + (variant || ''));
   const pick = (arr, k) => arr[(h >>> k) % arr.length];
-  if (works(s, me)) {
+  if ((works(s, me) || truth) && !fake) {
     const match = others.filter(p => typeOf(p.role) === t);
     if (!match.length) {
       if (key === 'librarian') return { picks: [], role: 'none' };
@@ -302,7 +303,7 @@ export function suggestPair(s, key, pid) {
   }
   // Zdolność nie działa: dwie dobre osoby i postać, której nie ma w grze
   const good = others.filter(p => !isEvil(p)), a = pick(good, 1), b = pick(good.filter(p => p !== a), 4);
-  const absent = ofType(t).filter(r => !s.roles.includes(r) && r !== me.token), real = absent.length ? absent : ofType(t).filter(r => r !== a.role && r !== b.role);
+  const absent = ofType(t).filter(r => !s.roles.includes(r) && r !== me.token && r !== 'baron'), real = absent.length ? absent : ofType(t).filter(r => r !== a.role && r !== b.role);
   return { picks: [a.id, b.id].sort((x, y) => seatNo(s, x) - seatNo(s, y)), role: real[h % real.length] };
 }
 
@@ -418,4 +419,17 @@ export function publicView(s) {
 }
 export function spyView(s) {
   return { players: s.players.map((p, i) => ({ name: p.name || 'Miejsce ' + (i + 1), role: p.role, seenAs: p.perceived, alive: p.alive, marks: markers(s, p) })) };
+}
+// Zatruty Szpieg: dwie dobre osoby zamienione miejscami w Księdze, bez śladu po jego zatruciu. Stan gry się nie zmienia.
+export function spySwap(s, spyId) {
+  const good = s.players.filter(p => p.id !== spyId && !isEvil(p)), h = hash(s.id + 'spy');
+  const a = good[h % good.length], rest = good.filter(p => p !== a);
+  return [a.id, rest[(h >>> 4) % rest.length].id];
+}
+export function spyFake(s, spyId) {
+  const v = spyView(s), at = id => v.players[seatNo(s, id) - 1], [a, b] = spySwap(s, spyId).map(at);
+  for (const k of ['role', 'seenAs', 'marks']) [a[k], b[k]] = [b[k], a[k]];
+  const me = at(spyId);
+  if (me.marks.includes('Zatruty')) { me.marks = me.marks.filter(m => m !== 'Zatruty'); a.marks = [...a.marks, 'Zatruty']; }
+  return v;
 }
