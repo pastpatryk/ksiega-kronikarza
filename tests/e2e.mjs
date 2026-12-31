@@ -33,7 +33,7 @@ for (let i = 3; i < 8; i++) await tap('assign', { v: toks[i] });
 await tap('phase', { v: 'check' }); await has('Podpowiedź do tego składu'); await has('Ola · Pijak · myśli, że to Detektyw'); await seat(1); await shot('07-kontrola'); await tap('begin');
 // Noc I
 await has('Słudzy poznają Demona'); await tap('cards'); await has('TO JEST DEMON'); await noSecrets(); await tap('nextcard'); await noSecrets(); await open(); await tap('skip');
-await tap('cards'); await tap('nextcard'); await has('Praczka'); await shot('08-blefy'); await tap('nextcard'); await open(); await tap('skip');
+await tap('cards'); await tap('nextcard'); await has('Praczka'); await has('Możesz bezpiecznie podawać się za jedną z nich'); await shot('08-blefy'); await tap('nextcard'); await open(); await tap('skip');
 await has('To Pijak'); while (await page.locator('.panel .chip.on').count()) { await page.locator('.panel .chip.on').first().click(); await wait(120); } await seat(1); await seat(8); await page.locator('select').selectOption('poisoner'); await wait(100); await shot('09-pijak'); await tap('infodone');
 await has('Kucharz'); await tap('cards'); assert.equal((await text()).trim(), '0'); await tap('nextcard'); await open(); await tap('infodone');
 await has('Złych: 1'); await tap('infodone');
@@ -44,7 +44,7 @@ await tap('dawn'); await has('nikt nie zginął'); await tap('startday'); await 
 await seat(8); await seat(7); await has('Dziewica'); await tap('nominate'); await has('Leon'); await has('Dzień zamknięty');
 await tap('askundo'); await tap('undo'); await has('Zatwierdź egzekucję'); await tap('nominate'); await tap('startnight');
 // Noc II
-await has('Czart'); await seat(6); await has('Szkarłatna Dama: Kuba'); await shot('13-atak'); await tap('attack'); await has('Nowy Czart');
+await has('Czart (Demon)'); await seat(6); await has('Szkarłatna Dama: Kuba'); await shot('13-atak'); await tap('attack'); await has('Nowy Czart');
 await tap('market'); await noSecrets(); await has('żyje 7'); await shot('14-rynek-noc'); await tap('curtain'); await open();
 await tap('cards'); await has('Imp'); await tap('nextcard'); await open(); await tap('skip');
 await has('Bartek i Iga'); await has('Złych: 0'); await tap('infodone'); await seat(2); await seat(7); await has('Kuba jest Demonem'); await tap('infodone'); await tap('dawn'); await has('Jan'); await tap('startday');

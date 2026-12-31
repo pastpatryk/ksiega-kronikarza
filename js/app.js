@@ -113,8 +113,8 @@ function nightPanel() {
   if (st.key === 'demoninfo') return `${head('imp', 'Demon poznaje Sługi')}${lesson(c)}${tip(c)}<details><summary>Zmień blefy (${S.bluffs.length} z 3)</summary><div class="chips">${R.bluffPool(S).map(r => btn('bluff', pl(r), S.bluffs.includes(r) ? 'chip on' : 'chip', { v: r }, S.bluffs.length >= 3 && !S.bluffs.includes(r))).join('')}</div></details>
     ${alt(c)}${next}${act(btn('cards', 'Pokaż graczowi', 'main', { k: 'demon' }, S.bluffs.length !== 3), done)}`;
   const p = R.player(S, st.pid), ok = R.works(S, p);
-  if (st.key.startsWith('notify')) return `${head('imp', 'Nowy Czart')}${lesson(c)}${tip(c)}${alt(c)}${next}${act(btn('cards', 'Pokaż graczowi', 'main', { k: 'newimp' }), done)}`;
-  let h = head(st.key, `${pl(st.key)} <small>${ROLES[st.key].en}</small>`, `<p class="wake">Obudź: <b>${nm(p.id)}</b>, miejsce ${R.seatNo(S, p.id)}</p>`);
+  if (st.key.startsWith('notify')) return `${head('imp', 'Nowy Czart (Demon)')}${lesson(c)}${tip(c)}${alt(c)}${next}${act(btn('cards', 'Pokaż graczowi', 'main', { k: 'newimp' }), done)}`;
+  let h = head(st.key, `${pl(st.key)}${st.key === 'imp' ? ' (Demon)' : ''} <small>${ROLES[st.key].en}</small>`, `<p class="wake">Obudź: <b>${nm(p.id)}</b>, miejsce ${R.seatNo(S, p.id)}</p>`);
   if (!ok) h += `<p class="warn">${p.role === 'drunk' ? `To Pijak. Prowadź jak postać ${pl(st.key)} i nie zdradzaj tego.` : 'Ta osoba jest zatruta.'} Zdolność nie działa.</p>`;
   h += lesson(c);
   const full = d.picks.length === PICKS[st.key], pickers = PICKS[st.key] ? chips(S.players, d.picks, 'seat', x => !pickOk(st)(x)) : '';
@@ -168,7 +168,7 @@ function answerText(st) { return C.answerLabel(answerOf(st)); }
 function makeCards(k) { // tylko dozwolone pola
   const role = id => ({ pl: pl(id), en: ROLES[id].en, art: glyph(id) });
   if (k === 'minion') return [{ title: 'TO JEST DEMON' }];
-  if (k === 'demon') return [{ title: S.players.filter(p => R.typeOf(p.role) === 'minion').length > 1 ? 'OTO TWOI SŁUDZY' : 'OTO TWÓJ SŁUGA' }, { title: 'TYCH POSTACI NIE MA W GRZE', roles: S.bluffs.map(role) }];
+  if (k === 'demon') return [{ title: S.players.filter(p => R.typeOf(p.role) === 'minion').length > 1 ? 'OTO TWOI SŁUDZY' : 'OTO TWÓJ SŁUGA' }, { title: 'TYCH POSTACI NIE MA W GRZE', sub: 'Możesz bezpiecznie podawać się za jedną z nich.', roles: S.bluffs.map(role) }];
   if (k === 'newimp') return [{ title: 'TWOJA NOWA POSTAĆ', roles: [role('imp')] }];
   if (k.startsWith('who:')) { const p = R.player(S, k.slice(4)); return [{ title: 'TWOJA POSTAĆ', roles: [role(p.perceived || p.role)] }]; }
   if (k === 'winner') return [{ title: S.winner === 'good' ? 'DOBRO ZWYCIĘŻA' : 'ZŁO ZWYCIĘŻA' }];
@@ -305,8 +305,8 @@ function drawView() { // iPad jest w rękach graczy: tylko imię albo własna po
   const p = S.players[S.drawAt], wrap = (cls, h) => `<div class="show draw ${cls}"><span class="dia a"></span><span class="dia z"></span>${h}</div>`;
   if (!p) return wrap('', `<span class="ct">Wszyscy mają postacie</span><p>Oddajcie iPada Kronikarzowi.</p><button type="button" class="b main" data-hold="drawdone">Kronikarz: przytrzymaj</button>`);
   if (!ui.peek) return wrap('', `<p>Miejsce ${S.drawAt + 1} z ${S.players.length}</p><span class="ct">${nm(p.id)}</span><p>Weź iPada tak, żeby nikt inny nie widział ekranu.</p><button type="button" class="b main" data-hold="peek">Przytrzymaj, żeby zobaczyć postać</button>${btn('askabort', 'Przerwij losowanie', 'ghost')}`);
-  const r = p.token, t = playerText(ROLES[r].text); // Pijak widzi swój pozorny żeton
-  return wrap('mineonly', `<p>${nm(p.id)}, twoja postać to</p><span class="cr"><span class="disc">${glyph(r)}</span>${pl(r)}<small>${ROLES[r].en}</small></span><p class="side">Grasz po stronie ${R.isEvilRole(r) ? 'zła' : 'dobra'}.</p>${t.main.map(x => `<p class="abil">${esc(x)}</p>`).join('')}${btn('drawnext', 'Zasłoń i podaj dalej', 'main')}`);
+  const r = p.token, t = playerText(ROLES[r].text.replace('ci żeton', 'ci postać')); // Pijak widzi swój pozorny żeton
+  return wrap('mineonly', `<p>${nm(p.id)}, twoja postać to</p><span class="cr"><span class="disc">${glyph(r)}</span>${pl(r)}<small>${ROLES[r].en}</small></span><p class="side">${r === 'imp' ? 'Jesteś Demonem. ' : ''}Grasz po stronie ${R.isEvilRole(r) ? 'zła' : 'dobra'}.</p><p class="abil">${esc(t.main[0])}</p>${t.example ? `<p class="abil ex"><span>Przykład</span> ${esc(t.example)}</p>` : ''}${t.main.slice(1).map(x => `<p class="abil">${esc(x)}</p>`).join('')}${ROLES[r].text.includes('*') ? '<p class="star">* Oprócz pierwszej nocy.</p>' : ''}${btn('drawnext', 'Zasłoń i podaj dalej', 'main')}`);
 }
 const noteBox = (id, v, ph) => `<textarea data-note="${id}" rows="2" maxlength="600" placeholder="${ph}" aria-label="Notatka">${esc(v)}</textarea>`;
 
@@ -338,7 +338,7 @@ function spyShow(title, fake) {
 }
 function cardView() {
   const c = ui.cards[ui.card];
-  return `<button type="button" class="show" data-a="nextcard"><span class="dia a"></span><span class="dia z"></span>${c.title ? `<span class="ct">${c.title}</span>` : ''}${c.big ? `<span class="cb">${c.big}</span>` : ''}${c.roles ? `<span class="crs${c.roles.length === 1 ? ' one' : ''}">${c.roles.map(r => `<span class="cr"><span class="disc">${r.art}</span>${r.pl}<small>${r.en}</small></span>`).join('')}</span>` : ''}</button>`;
+  return `<button type="button" class="show" data-a="nextcard"><span class="dia a"></span><span class="dia z"></span>${c.title ? `<span class="ct">${c.title}</span>` : ''}${c.big ? `<span class="cb">${c.big}</span>` : ''}${c.roles ? `<span class="crs${c.roles.length === 1 ? ' one' : ''}">${c.roles.map(r => `<span class="cr"><span class="disc">${r.art}</span>${r.pl}<small>${r.en}</small></span>`).join('')}</span>` : ''}${c.sub ? `<span class="cs">${c.sub}</span>` : ''}</button>`;
 }
 const curtainView = () => `<div class="curtain">${clock(new Date())}<div class="cbtn">${ui.unlock ? btn('open', 'Otwórz Księgę', 'main') + btn('curtain', 'Zostaw zasłonę', 'ghost') + btn('exit', 'Ekran startowy', 'ghost') : `<button type="button" class="b hold" data-hold="1" data-a="unlock">Przytrzymaj, żeby otworzyć</button>`}</div></div>`;
 function startView() {

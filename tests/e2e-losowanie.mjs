@@ -15,13 +15,16 @@ const names = ['Ania', 'Kuba', 'Ola', 'Bartek', 'Magda', 'Jan', 'Iga', 'Leon'];
 await page.goto('http://127.0.0.1:8765/'); await page.waitForSelector('[data-a="new"]'); await tap('new');
 for (let i = 0; i < 8; i++) await page.locator('[data-name]').nth(i).fill(names[i]);
 await tap('phase', { v: 'roles' }); await tap('preset'); await tap('phase', { v: 'bag' }); await shot('30-woreczek'); await tap('mode', { v: '1' }); await shot('31-losowanie');
-await tap('phase', { v: 'read' }); await has('Dobrzy, spróbujcie'); assert.ok(!/żeton|Niebiescy|Czerwoni/.test(await text())); await tap('draw');
+await tap('phase', { v: 'read' }); await has('Dobrzy, spróbujcie'); await has('Demonem w tej grze jest Czart. Źli, chrońcie'); assert.ok(!/żeton|Niebiescy|Czerwoni/.test(await text())); await tap('draw');
 const seen = [];
 for (let i = 0; i < 8; i++) {
   await has(names[i]); assert.deepEqual(await found(), [], 'ekran podawania zdradza postać');
   if (!i) { await shot('32-podaj'); await page.locator('[data-hold="peek"]').click(); await wait(300); assert.deepEqual(await found(), [], 'krótkie dotknięcie nie odsłania'); }
   await hold('peek'); const t = await page.locator('.cr').innerText(), r = R.ROLE_IDS.find(x => t.includes(R.ROLES[x].pl)); seen.push(r); assert.ok(!t.includes('Pijak'));
-  await has('Grasz po stronie ' + (R.isEvilRole(r) ? 'zła' : 'dobra')); if (r === 'fortuneteller' || i === 1) await shot('33-postac' + (i === 1 ? '' : '-jasnowidz'));
+  await has('Grasz po stronie ' + (R.isEvilRole(r) ? 'zła' : 'dobra')); if (r === 'investigator') { await has('pokazuje ci postać Sługi'); await has('Jedno z nich jest Trucicielem. Nie wiesz, czy to Ania, czy Bartek.'); await shot('33-postac-detektyw'); }
+  assert.equal((await text()).includes('Jesteś Demonem'), r === 'imp'); if (r === 'imp') await shot('33-postac-czart');
+  assert.equal((await text()).includes('Oprócz pierwszej nocy'), ['imp', 'undertaker'].includes(r));
+  if (r === 'fortuneteller' || i === 1) await shot('33-postac' + (i === 1 ? '' : '-jasnowidz'));
   if (i === 2) { await page.reload(); await page.waitForSelector('.curtain'); assert.deepEqual(await found(), []); await open(); await has('Ola'); assert.deepEqual(await found(), [], 'po odświeżeniu'); await hold('peek'); assert.ok((await page.locator('.cr').innerText()).includes(R.ROLES[r].pl)); }
   await tap('drawnext');
 }

@@ -182,7 +182,7 @@ export default {
   "O świcie na wskazówce zegara na wieży odnaleziono ciało miejskiego Kronikarza. Po tarczy spływa krew.",
   "Tym Kronikarzem byłem ja.",
   "Na szczęście moja śmierć nie zwalnia mnie z obowiązku prowadzenia kroniki. A mam przeczucie, że w najbliższych dniach będzie o czym pisać.",
-  "Za chwilę każdy wylosuje żeton. Niebiescy, spróbujcie odkryć, kto jest Demonem, i go zabić. Czerwoni, chrońcie Demona, aż zostanie przy życiu z jedną osobą. Wszyscy możecie blefować. Nawet jeśli zginiecie, dalej gracie i wygrywacie ze swoją drużyną.",
+  "Za chwilę każdy wylosuje żeton. Niebiescy, spróbujcie odkryć, kto jest Demonem, i go zabić. Demonem w tej grze jest Czart. Czerwoni, chrońcie Demona, aż zostanie przy życiu z jedną osobą. Wszyscy możecie blefować. Nawet jeśli zginiecie, dalej gracie i wygrywacie ze swoją drużyną.",
   "Sprawdźcie po cichu, kim jesteście. Wystarczy przeczytać opis swojej postaci. Nie pokazujcie nikomu żetonu. Zbiorę je za chwilę obrazkiem w dół.",
   "W nocy zamknijcie oczy. Jeśli dwa razy dotknę cię w ramię, otwórz oczy. Jeśli masz kogoś wybrać, pokaż palcem. Kiedy zasłonię oczy, zamknij swoje. Rano będzie czas na rozmowy. Głosowanie pokażę wam później. O wszystko możecie mnie zapytać na osobności"
  ],
