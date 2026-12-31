@@ -290,7 +290,7 @@ function bookView() {
   if (STEPS.some(([k]) => k === S.phase)) return setupView();
   const st = S.phase === 'night' && R.currentStep(S), pickable = S.phase === 'night' ? (st && PICKS[st.key] ? pickOk(st) : null) : (S.draft.slayer || S.phase === 'noms' && !R.openNom(S)) ? dayPick : null;
   const w = S.pendingWin && JSON.stringify(S.pendingWin) !== S.winDismissed ? S.pendingWin : null;
-  const panel = S.phase === 'end' ? `<div class="end"><h2>${S.winner === 'good' ? 'Dobro zwycięża' : 'Zło zwycięża'}</h2></div><p>${esc(S.winReason)}</p>${btn('cards', 'Pokaż zwycięzców', 'main', { k: 'winner' })}${btn('reveal', 'Pokaż postacie wszystkim')}${btn('sheet', 'Historia', '', { v: 'history' })}${btn('askdelete', 'Usuń zakończoną partię', 'ghost')}`
+  const panel = S.phase === 'end' ? `<div class="end"><h2>${S.winner === 'good' ? 'Dobro zwycięża' : 'Zło zwycięża'}</h2></div><p>${esc(S.winReason)}</p>${btn('cards', 'Pokaż zwycięzców', 'main', { k: 'winner' })}${btn('reveal', 'Pokaż postacie wszystkim')}${btn('sheet', 'Historia', '', { v: 'history' })}${btn('asknew', 'Nowa gra')}${btn('askdelete', 'Usuń zakończoną partię', 'ghost')}`
     : S.phase === 'night' ? nightPanel() : dayPanel();
   return `<div class="book"><header class="top"><div class="title">${R.whenLabel(S)}</div><nav>
     ${tool('askundo', 'undo', 'Cofnij', {}, !U.length)}${tool('sheet', 'people', 'Gracze', { v: 'players' })}${tool('sheet', 'book', 'Poradnik', { v: 'guide' })}${tool('sheet', 'history', 'Historia', { v: 'history' })}${tool('market', 'ring', 'Rynek')}${tool('curtain', 'shade', 'Zasłoń', {}, false, 'shade')}</nav></header>
@@ -314,7 +314,7 @@ function cardView() {
   const c = ui.cards[ui.card];
   return `<button type="button" class="show" data-a="nextcard"><span class="dia a"></span><span class="dia z"></span>${c.title ? `<span class="ct">${c.title}</span>` : ''}${c.big ? `<span class="cb">${c.big}</span>` : ''}${c.roles ? `<span class="crs${c.roles.length === 1 ? ' one' : ''}">${c.roles.map(r => `<span class="cr"><span class="disc">${r.art}</span>${r.pl}<small>${r.en}</small></span>`).join('')}</span>` : ''}</button>`;
 }
-const curtainView = () => `<div class="curtain">${clock(new Date())}<div class="cbtn">${ui.unlock ? btn('open', 'Otwórz Księgę', 'main') + btn('curtain', 'Zostaw zasłonę', 'ghost') : `<button type="button" class="b hold" data-hold="1" data-a="unlock">Przytrzymaj, żeby otworzyć</button>`}</div></div>`;
+const curtainView = () => `<div class="curtain">${clock(new Date())}<div class="cbtn">${ui.unlock ? btn('open', 'Otwórz Księgę', 'main') + btn('curtain', 'Zostaw zasłonę', 'ghost') + btn('exit', 'Ekran startowy', 'ghost') : `<button type="button" class="b hold" data-hold="1" data-a="unlock">Przytrzymaj, żeby otworzyć</button>`}</div></div>`;
 function startView() {
   const off = ui.offline === true ? icon('check') + 'Gotowe do gry bez internetu' : ui.offline === false ? 'Pobieranie plików. Nie wyłączaj internetu.' : 'Tryb offline niedostępny w tej przeglądarce';
   return `<div class="start">${clock(new Date())}<h1>Księga Kronikarza</h1><p class="sub">Trouble Brewing · 5-15 graczy</p>
@@ -373,7 +373,8 @@ const endPhase = s => { s.phase = 'dusk'; s.draft = {}; };
 const A = {
   curtain: () => go('curtain'), unlock: () => { ui.unlock = true; render(); }, open: () => go('book'), resume: () => go('curtain'), exit: () => go('start'),
   new: () => { S = R.newGame('g' + Date.now()); for (let i = 0; i < 8; i++) R.addPlayer(S); U = []; guard(store.clear().then(() => store.save(S))); go('book'); },
-  asknew: () => ask('Rozpocząć nową grę? Obecna partia zostanie usunięta.', [['new', 'Usuń i zacznij nową', 'main']]),
+  asknew: () => ask('Rozpocząć nową grę? Obecna partia i jej historia zostaną usunięte.', [['again', 'Ci sami gracze', 'main'], ['new', 'Nowi gracze', '']]),
+  again: () => { const names = S.players.map(p => p.name); S = R.newGame('g' + Date.now()); names.forEach(n => R.addPlayer(S, n)); U = []; guard(store.clear().then(() => store.save(S))); go('book'); },
   askdelete: () => ask('Usunąć partię z iPada razem z imionami i historią?', [['delete', 'Usuń', 'main']]),
   delete: () => { S = null; U = []; guard(store.clear()); go('start'); },
   noconfirm: () => { ui.confirm = null; render(); }, sheet: d => { ui.sheet = d.v || null; render(); },

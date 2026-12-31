@@ -54,9 +54,12 @@ await seat(7); await seat(4); await tap('nominate'); assert.ok(await page.locato
 await seat(5); await seat(2); await tap('nominate'); for (const v of [1, 3, 4, 5]) await tap('vote', { id: 'p' + v }); await tap('count'); await tap('askclose'); await has('Kuba'); await tap('close', { id: 'p2' });
 await has('Dobro zwycięża?'); await shot('16-wygrana'); await tap('win'); await tap('cards'); await has('DOBRO ZWYCIĘŻA'); await tap('nextcard'); await open(); await tap('reveal'); await tap('doreveal'); await shot('17-postacie'); await tap('curtain');
 await open(); await tap('sheet', { v: 'history' }); await shot('18-historia');
+// Nowa gra z ekranu startowego, ci sami gracze
+await tap('sheet', { v: '' }); await tap('curtain'); await tap('unlock'); await shot('19-odblokowana'); await tap('exit'); await tap('asknew'); await shot('19-nowa'); await tap('noconfirm'); await tap('resume'); await open(); await has('Dobro zwycięża');
 // Zimny start bez sieci
 await ctx.setOffline(true); await page.close(); page = await ctx.newPage(); watch(page); await page.goto(URL_); await page.waitForSelector('.curtain'); await open(); await has('Dobro zwycięża');
 await tap('sheet', { v: 'guide' }); await page.locator('[data-search]').fill('zolnierz'); assert.equal(await page.locator('.rc:not([hidden])').count(), 1);
+await tap('sheet', { v: '' }); await tap('asknew'); await tap('again'); assert.equal(await page.locator('[data-name]').nth(7).inputValue(), 'Leon'); await page.reload(); await page.waitForSelector('.curtain'); await open(); assert.equal(await page.locator('[data-name]').nth(0).inputValue(), 'Ania'); await tap('phase', { v: 'roles' }); await has('0 z 5');
 } else {
 // 15 graczy z długimi imionami, różne rozmiary
 await tap('new');
