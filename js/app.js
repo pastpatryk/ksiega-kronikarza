@@ -2,7 +2,9 @@ import content from './content.js';
 import * as R from './rules.js';
 import * as C from './coach.js';
 import * as store from './store.js';
-import { glyph, icon, clock, dial, needle } from './icons.js';
+import { icon, clock, hands, face, needle, AXIS } from './icons.js';
+import { glyph } from './medallions.js';
+import { rich, playerText } from './text.js';
 
 const { ROLES } = R;
 const app = document.getElementById('app');
@@ -57,16 +59,18 @@ function circle(pickable) {
       ${!p.alive ? `<em>${dead}${p.publicAlive ? 'tej nocy' : p.deadVote ? 'ma głos' : 'bez głosu'}</em>` : ''}
       ${marks.length ? `<small>${marks.join(' · ')}</small>` : ''}</button>`;
   }).join('');
-  return `<div class="circle ${size(n)}">${hub(S.phase === 'check' ? 'Krąg' : R.whenLabel(S), S.phase === 'check' ? `${n} graczy` : `żyje ${R.alive(S).length} z ${n}${['day', 'noms'].includes(S.phase) ? `<br>próg ${R.threshold(S)}` : ''}`, needle)}${seats}</div>`;
+  return `<div class="circle ${size(n)}">${orbit(n, S.rot)}${hub(S.phase === 'check' ? 'Krąg' : R.whenLabel(S), S.phase === 'check' ? `${n} graczy` : `Żyje ${R.alive(S).length} z ${n}${['day', 'noms'].includes(S.phase) ? `<b>Próg głosów · ${R.threshold(S)}</b>` : ''}`, needle)}${seats}</div>`;
 }
 const place = (i, n) => { const a = (i % n) / n * 2 * Math.PI; return `--x:${Math.sin(a).toFixed(4)};--y:${(-Math.cos(a)).toFixed(4)}`; };
 const size = n => 'n' + (n > 12 ? 'xl' : n > 9 ? 'l' : 'm');
-const hub = (title, text, hand = '') => `<div class="hub">${dial}${hand}<div class="hubtext"><strong>${title}</strong>${text ? `<span>${text}</span>` : ''}</div></div>`;
+const hub = (title, text, hand = '') => `<div class="hub">${face}${hand}<div class="hubtext"><strong>${title}</strong>${text ? `<s></s><span>${text}</span>` : ''}</div></div>`;
+const orbit = (n, rot = 0) => `<div class="orbit"></div>${Array.from({ length: n }, (_, i) => `<u style="${place(i + rot + .5, n)}"></u>`).join('')}`;
+const corners = '<i class="cor"></i><i class="cor"></i><i class="cor"></i><i class="cor"></i>';
 let angle = 0;
 function aim(jump) { // wskazówka celuje w osobę, której dotyczy bieżąca czynność
   const n = app.querySelector('.needle'), t = app.querySelector('[data-at]'); if (!n || !t) return;
   const h = n.closest('.hub').getBoundingClientRect(), b = t.querySelector('.disc').getBoundingClientRect();
-  const to = Math.atan2(b.left + b.width / 2 - h.left - h.width / 2, h.top + h.height / 2 - b.top - b.height / 2) * 180 / Math.PI;
+  const to = Math.atan2(b.left + b.width / 2 - h.left - h.width * AXIS[0], h.top + h.height * AXIS[1] - b.top - b.height / 2) * 180 / Math.PI;
   n.classList.add('live'); n.style.setProperty('--a', angle + 'deg');
   angle += ((to - angle) % 360 + 540) % 360 - 180;
   if (!jump) n.getBoundingClientRect();
@@ -180,6 +184,16 @@ function dawnText() {
   const d = R.nightDeaths(S).map(p => p.name || R.nameOf(S, p.id));
   return d.length ? `Otwórzcie oczy. Tej nocy żegnamy: ${d.join(', ')}.` : 'Otwórzcie oczy. Tej nocy nikt nie zginął.';
 }
+const facts = l => `<ul class="facts">${l.map(x => `<li>${disc(x.role)}<span>${rich(x.text)}</span></li>`).join('')}</ul>`;
+function talkPanel() {
+  const b = C.dayBrief(S), t = S.talkFrom;
+  return `<div class="talk"><h2>Rozmowy</h2>${t ? `<div class="time"><b data-from="${t}">${since(t)}</b><span>od ${new Date(t).toLocaleTimeString('pl', { hour: '2-digit', minute: '2-digit' })}</span></div>` : ''}</div>
+    ${sec('Co teraz?', para(b.advice), 'tip')}
+    ${b.day.length ? sec('Zdolności działające w dzień', facts(b.day)) : ''}
+    ${sec('Aktywne efekty', b.effects.length ? facts(b.effects) : '<p class="note">Nikt nie jest zatruty ani pijany.</p>')}
+    ${sec('Ostatnia noc', para(b.deaths))}
+    ${b.night.length ? `<details><summary>Przebieg nocy (${b.night.length})</summary><ul class="facts plain">${b.night.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}`;
+}
 function dayPanel() {
   const d = S.draft;
   if (S.phase === 'dawn') return `<h2>Świt</h2><p class="read">${esc(dawnText())}</p><p class="note">Nie zdradzaj przyczyn ani ról.</p>${act(btn('startday', 'Ogłoszono, zacznij dzień', 'main'))}`;
@@ -198,7 +212,7 @@ function dayPanel() {
       ${btn('cleardraft', 'Anuluj', 'ghost')}`;
   }
   const st = R.standing(S), stand = `<p class="stand">${st.leader ? `Prowadzi <b>${nm(st.leader)}</b>, ${votes(st.top)}. Do objęcia prowadzenia: ${st.need}.` : st.tie ? `Remis po ${votes(st.top)}. Nikt nie prowadzi. Kolejna osoba potrzebuje ${st.need}.` : `Nikt nie prowadzi. Potrzeba ${votes(st.need)}.`}</p>`;
-  if (S.phase === 'day') return `<h2>Rozmowy</h2><p>Gracze mogą rozmawiać i szeptać. Zawołaj ich z powrotem na miejsca przed nominacjami.</p>${act(btn('opennoms', 'Otwórz nominacje', 'main'), btn('slayer', 'Pogromca'), btn('askclose', 'Zamknij dzień bez nominacji', 'ghost'))}`;
+  if (S.phase === 'day') return `${talkPanel()}${act(btn('opennoms', 'Otwórz nominacje', 'main'), btn('slayer', 'Pogromca'), btn('askclose', 'Zamknij dzień bez nominacji', 'ghost'))}`;
   const nom = R.openNom(S);
   if (nom) {
     const v = d.votes || [], order = R.voteOrder(S, nom.target), warn = R.butlerWarning(S, v);
@@ -263,7 +277,7 @@ function setupView() {
     foot = `<span class="count">Zostało: ${left}</span>` + nav('read', 'Sprawdź krąg', 'check', left > 0);
   } else {
     const e = R.assignErrors(S), ft = S.roles.includes('fortuneteller');
-    return `<div class="book">${setupTop()}<main class="split"><section>${circle()}</section><aside class="panel"><h2>Sprawdź po kolei</h2><p>Czy każde miejsce ma właściwy żeton?</p>
+    return `<div class="book">${setupTop()}<main class="split"><section>${corners}${circle()}</section><aside class="panel"><h2>Sprawdź po kolei</h2><p>Czy każde miejsce ma właściwy żeton?</p>
       ${S.players.filter(p => p.perceived).map(p => `<p class="note">${nm(p.id)} · Pijak · myśli, że to ${pl(p.perceived)}</p>`).join('')}
       ${ft ? `<label>Fałszywy trop Jasnowidza (dobry gracz)</label>${chips(S.players.filter(p => !R.isEvil(p)), [S.redHerring].filter(Boolean), 'seat')}<p class="note">Jasnowidz przy tej osobie zawsze usłyszy „tak”. ${S.redHerring === (C.suggestRedHerring(S) || {}).id ? 'Propozycja: ' + esc(C.suggestRedHerring(S).why) : 'To twój wybór.'}</p>` : ''}${errs(e)}
       <div class="row2">${btn('phase', 'Popraw żetony', 'small', { v: 'assign' })}${btn('phase', 'Popraw miejsca', 'small', { v: 'seats' })}</div>${act(btn('begin', 'Rozpocznij noc I', 'main', {}, e.length > 0))}</aside></main></div>`;
@@ -280,16 +294,16 @@ function bookView() {
     : S.phase === 'night' ? nightPanel() : dayPanel();
   return `<div class="book"><header class="top"><div class="title">${R.whenLabel(S)}</div><nav>
     ${tool('askundo', 'undo', 'Cofnij', {}, !U.length)}${tool('sheet', 'people', 'Gracze', { v: 'players' })}${tool('sheet', 'book', 'Poradnik', { v: 'guide' })}${tool('sheet', 'history', 'Historia', { v: 'history' })}${tool('market', 'ring', 'Rynek')}${tool('curtain', 'shade', 'Zasłoń', {}, false, 'shade')}</nav></header>
-    <main class="split"><section>${circle(pickable)}${btn('rotate', icon('rotate') + 'Obróć', 'small rot')}</section><aside class="panel">
+    <main class="split"><section>${corners}${circle(pickable)}${btn('rotate', icon('rotate') + 'Obróć', 'small rot')}</section><aside class="panel">
     ${w ? `<div class="win"><b>${w.team === 'good' ? 'Dobro zwycięża' : 'Zło zwycięża'}?</b><p>${esc(w.reason)}</p>${btn('win', 'Zakończ grę', 'main')}${btn('nowin', 'Graj dalej', '')}</div>` : ''}${panel}</aside></main></div>`;
 }
 function ring(players, inner) {
   const n = players.length;
-  return `<div class="arena"><div class="circle pub ${size(n)}">${inner}${players.map((p, i) => `<div class="seat ${p.cls || ''}" style="${place(i, n)}">${p.art}<b>${esc(p.name)}</b>${p.html || ''}</div>`).join('')}</div></div>`;
+  return `<div class="arena"><div class="circle pub ${size(n)}">${orbit(n)}${inner}${players.map((p, i) => `<div class="seat ${p.cls || ''}" style="${place(i, n)}">${p.art}<b>${esc(p.name)}</b>${p.html || ''}</div>`).join('')}</div></div>`;
 }
 function marketView() {
   const v = R.publicView(S), living = v.players.filter(p => p.alive).length;
-  return `<div class="public">${ring(v.players.map((p, i) => ({ name: p.name, art: `<span class="disc">${i + 1}</span>`, cls: p.alive ? 'plain' : 'plain dead', html: p.alive ? '<i>żyje</i>' : `<i>${dead} ${p.vote ? 'ma głos' : 'bez głosu'}</i>` })), hub(v.title, `żyje ${living} z ${v.players.length}`))}
+  return `<div class="public">${ring(v.players.map((p, i) => ({ name: p.name, art: `<span class="disc">${i + 1}</span>`, cls: p.alive ? 'plain' : 'plain dead', html: p.alive ? '<i>żyje</i>' : `<i>${dead} ${p.vote ? 'ma głos' : 'bez głosu'}</i>` })), hub(v.title, `Żyje ${living} z ${v.players.length}`))}
     <div class="strip">${v.votes.map(x => `<span>${esc(x.name)}: <b>${votes(x.count)}</b> (próg ${x.threshold})</span>`).join('')}${btn('curtain', icon('shade') + 'Zasłoń')}</div></div>`;
 }
 function spyShow(title, fake) {
@@ -329,7 +343,11 @@ function sheetView() {
   }
   return `<div class="sheet"><div class="sbox"><header class="top"><div class="title">${t}</div>${btn('sheet', icon('close') + 'Zamknij', 'small', { v: '' })}</header><div class="sbody">${b}</div></div></div>`;
 }
-const roleCard = (r, open) => `<details class="rc" data-k="${esc(norm(pl(r) + ' ' + ROLES[r].en))}"${open || ui.guide === r ? ' open' : ''}><summary>${disc(r)}<span class="${team(r)}">${pl(r)} <small>${ROLES[r].en} · ${TYPE_PL[R.typeOf(r)]}</small></span></summary><h4>Tekst gracza</h4><p>${esc(ROLES[r].text)}</p><h4>Co robię jako Kronikarz?</h4><p>${esc(ROLES[r].guide)}</p></details>`;
+const roleCard = (r, open) => `<details class="rc" data-k="${esc(norm(pl(r) + ' ' + ROLES[r].en))}"${open || ui.guide === r ? ' open' : ''}><summary>${disc(r)}<span class="${team(r)}">${pl(r)} <small>${ROLES[r].en} · ${TYPE_PL[R.typeOf(r)]}</small></span></summary>${roleText(r)}</details>`;
+function roleText(r) {
+  const t = playerText(ROLES[r].text);
+  return `<div class="card"><h4>Czyta gracz</h4><p>${rich(t.main[0])}</p>${t.example ? `<p class="ex"><span>Przykład</span> ${rich(t.example)}</p>` : ''}${t.main.slice(1).map(x => `<p>${rich(x)}</p>`).join('')}</div><div class="mine"><h4>Robi Kronikarz</h4><p>${rich(ROLES[r].guide)}</p></div>`;
+}
 const confirmView = () => `<div class="sheet mid"><div class="cbox"><p>${ui.confirm.text}</p>${ui.confirm.buttons.map(([a, l, c, d]) => btn(a, l, c, d)).join('')}${btn('noconfirm', 'Anuluj', 'ghost')}</div></div>`;
 
 // ---------- Rysowanie ----------
@@ -426,7 +444,7 @@ const A = {
   spy: d => showing('spy', { fake: !!d.v }), market: () => go('market'),
   reveal: () => ask('Pokazać wszystkim postacie i znaczniki?', [['doreveal', 'Pokaż', 'main']]), doreveal: () => go('reveal'),
   dawn: () => commit('Przejście do świtu', s => { s.phase = 'dawn'; s.draft = {}; }),
-  startday: () => commit('Ogłoszenie świtu', s => { const d = R.nightDeaths(s).map(p => R.nameOf(s, p.id)); R.log(s, d.length ? 'Ogłoszono zgony: ' + d.join(', ') : 'Nikt nie zginął.'); R.startDay(s); }),
+  startday: () => commit('Ogłoszenie świtu', s => { const d = R.nightDeaths(s).map(p => R.nameOf(s, p.id)); R.log(s, d.length ? 'Ogłoszono zgony: ' + d.join(', ') : 'Nikt nie zginął.'); R.startDay(s); s.talkFrom = Date.now(); }),
   opennoms: () => commit('Otwarcie nominacji', s => { s.phase = 'noms'; s.draft = {}; }),
   slayer: () => draft(s => { s.draft = { slayer: true }; }), cleardraft: () => draft(s => { s.draft = {}; }),
   slay: d => commit('Strzał Pogromcy', s => { const { by, target } = s.draft; R.slay(s, by, target, !!d.v); s.draft = {}; }),
@@ -481,7 +499,9 @@ app.addEventListener('pointerdown', e => { held = false; if (e.target.closest('[
 window.addEventListener('contextmenu', e => { if (e.target.closest('button')) e.preventDefault(); });
 
 // ---------- Start ----------
-setInterval(() => { const c = app.querySelector('.curtain .clock,.start .clock'); if (c) c.outerHTML = clock(new Date()); }, 30000);
+setInterval(() => { const c = app.querySelector('.curtain .clock,.start .clock'); if (c) c.querySelector('.hands').outerHTML = hands(new Date()); }, 30000);
+const since = t => { const x = Math.max(0, Math.floor((Date.now() - t) / 1000)); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
+setInterval(() => { const e = app.querySelector('[data-from]'); if (e) e.textContent = since(+e.dataset.from); }, 1000);
 let lock; const wake = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch { /* opcjonalne */ } };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { clearTimeout(timer); clearTimeout(holdT); if (S) { guard(store.save(S)); if (ui.view !== 'start') go('curtain'); } } else wake();

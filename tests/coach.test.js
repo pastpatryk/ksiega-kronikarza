@@ -81,3 +81,17 @@ test('dzień: przyczyny i skutki', () => {
   assert.match(C.slayerWhy(s, 'p4', 'p7'), /blef/); assert.match(C.slayerWhy(s, 'p3', 'p4'), /nie jest Demonem/);
   assert.match(C.virginWhy(s, 'p1', 'p2'), /nie jest Mieszczaninem/); assert.equal(C.virginWhy(s, 'p1', 'p4'), '');
 });
+
+import { rich, playerText } from '../js/text.js';
+import { drawn, glyph } from '../js/medallions.js';
+test('panel Rozmowy i opis postaci są kompletne dla każdego składu', () => {
+  for (let n = 5; n <= 15; n++) {
+    const s = R.newGame('d' + n); for (let i = 0; i < n; i++) R.addPlayer(s, 'G' + i); R.applyPreset(s);
+    R.bagTokens(s).forEach((r, i) => R.assignToken(s, s.players[i].id, r)); R.startNight(s); s.poison = { by: null, target: s.players[0].id }; R.startDay(s);
+    const b = C.dayBrief(s); assert.ok(b.advice && b.deaths && b.effects.some(x => x.text.includes('zatrucie')));
+    assert.ok(![b.advice, ...b.day.map(x => x.text), ...b.effects.map(x => x.text)].join().includes('undefined'));
+  }
+  assert.equal(drawn.length, 22); for (const r of R.ROLE_IDS) assert.ok(drawn.includes(r) && glyph(r).length > 900);
+  assert.match(rich('Każdej nocy* wybierz. Demon i Mieszczanin, Sługi.'), /<i>Każdej nocy\*<\/i>.*evil">Demon<.*good">Mieszczanin<.*evil">Sługi</);
+  assert.equal(playerText(R.ROLES.librarian.text).main.length, 2); assert.ok(playerText(R.ROLES.washerwoman.text).example.startsWith('Jedno z nich'));
+});

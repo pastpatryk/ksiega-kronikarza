@@ -217,3 +217,27 @@ export function closeWhy(s, pid) { // skutek zamknięcia dnia
   if (m && R.alive(s).length === 3) return R.works(s, m) ? 'Żyją trzy osoby, w tym Burmistrz. Bez egzekucji wygrywa dobro.' : 'Burmistrz żyje, ale jest zatruty, więc to jeszcze nie wygrana.';
   return 'Nikt nie ginie. Grabarz nie obudzi się tej nocy.';
 }
+
+// Panel „Rozmowy”: wszystko, co Kronikarz powinien mieć pod ręką w dzień.
+export function dayBrief(s) {
+  const n = R.alive(s).length, name = p => R.nameOf(s, p.id), who = r => s.players.find(p => p.role === r && p.alive), ok = p => R.works(s, p), night = 'Noc ' + R.roman(s.night);
+  const mayor = who('mayor'), butler = who('butler'), dead = s.players.filter(p => !p.alive && p.died && p.died.phase === 'night' && p.died.night === s.night);
+  const effects = [], day = [], off = p => ok(p) ? '' : ' Dziś nie działa (zatrucie).';
+  for (const p of s.players) {
+    if (p.alive && R.poisoned(s, p)) effects.push({ role: p.role, text: `${name(p)} (${pl(p.role)}): zatrucie do zmroku. Zdolność nie działa.` });
+    if (p.alive && p.perceived) effects.push({ role: 'drunk', text: `${name(p)}: Pijak, myśli, że to ${pl(p.perceived)}.${p.perceived === 'slayer' && !s.slayerUsed.includes(p.id) ? ' Strzał nic nie da.' : p.perceived === 'virgin' ? ' Nominacja nic nie wywoła.' : ''}` });
+  }
+  const add = (r, t) => { const p = who(r); if (p) day.push({ role: r, text: `${pl(r)}, ${name(p)}. ${t}${off(p)}` }); };
+  const slayer = who('slayer'), master = s.master && R.player(s, s.master.target);
+  if (!s.virginUsed) add('virgin', 'Jeśli jako pierwszy nominuje ją Mieszczanin, nominujący od razu ginie.');
+  if (slayer && !s.slayerUsed.includes(slayer.id)) add('slayer', 'Raz na grę może publicznie wskazać osobę. Demon wtedy ginie.');
+  add('saint', 'Egzekucja tej osoby oznacza zwycięstwo zła.');
+  if (butler) add('butler', master ? `Może głosować tylko wtedy, gdy głosuje ${name(master)}.` : 'Nie ma dziś wybranego pana.');
+  if (mayor && n <= 4) add('mayor', n === 3 ? 'Dzień bez egzekucji oznacza dziś zwycięstwo dobra.' : 'Gdy zostaną 3 osoby, dzień bez egzekucji da zwycięstwo dobru.');
+  if (n >= 5) add('scarletwoman', 'Jeśli Demon dziś zginie, a przed jego śmiercią żyje co najmniej 5 osób, przejmie jego rolę.');
+  const advice = n <= 3 ? `Finał. Jeśli Demon przeżyje ten dzień, najbliższy atak może zakończyć grę.${mayor && ok(mayor) ? ' Pamiętaj o Burmistrzu.' : ''} Daj graczom więcej czasu i przypomnij zmarłym o ostatnim głosie.`
+    : n === 4 ? 'Finał jest blisko. Po błędnej egzekucji nocny atak może zakończyć grę. Daj czas na podsumowanie wszystkich tropów.'
+    : s.day === 1 ? 'Pierwszy dzień. Zachęć do rozmów w parach i małych grupach. Zwykle wystarczy od 5 do 10 minut. Potem zawołaj wszystkich na nominacje.'
+    : 'Zapytaj, czyje historie się nie zgadzają. Gdy rozmowy przygasną, zwykle po 5 do 10 minutach, zawołaj wszystkich na nominacje.';
+  return { advice, deaths: dead.length ? `${dead.length > 1 ? 'Ofiary' : 'Ofiara'}: ${dead.map(name).join(', ')}.` : 'Nikt nie zginął.', night: s.log.filter(l => l.when === night).map(l => l.text), effects, day };
+}
