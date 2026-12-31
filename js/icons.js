@@ -17,10 +17,11 @@ export const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"
 const svg = (cls, body) => `<svg class="${cls}" viewBox="0 0 1254 1254" aria-hidden="true"><g transform="translate(618 633)">${body}</g></svg>`;
 export const AXIS = [618 / 1254, 633 / 1254];
 export const face = '<div class="face"></div>';
+// Wskazówki to ryciny z tego samego mosiądzu co tarcza; współrzędne liczone od osi.
+const art = (file, x, y, w, h) => `<image href="img/zegar-${file}.webp" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
 export function hands(date) { // prawdziwa godzina, bez żadnych danych z gry
   const m = date.getMinutes(), h = date.getHours() % 12 + m / 60;
-  return svg('hands', `<g transform="rotate(${h * 30})"><path class="hh" d="M0-274-22-207-9-215-8-192Q-70-154-9-115L-6 44-16 66 0 95 16 66 6 44 9-115Q70-154 8-192L9-215 22-207ZM0-178Q-33-154 0-130Q33-154 0-178Z" fill-rule="evenodd"/></g>
-    <g transform="rotate(${m * 6})"><path class="mh" d="M0-335-18-267-6-275-5-230-14-213-5-196-6 67-14 80 0 112 14 80 6 67 5-196 14-213 5-230 6-275 18-267Z"/></g><circle r="23" class="ax"/><circle r="10" class="ay"/>`);
+  return svg('hands', `<g transform="rotate(${h * 30})">${art('godzina', -44, -300, 88, 424)}</g><g transform="rotate(${m * 6})">${art('minuta', -36, -358, 72, 508)}</g>${art('os', -38, -38, 76, 76)}`);
 }
 export const clock = date => `<div class="clock">${face}${hands(date)}</div>`;
-export const needle = svg('needle', '<path d="M0-590-30-478-11-490-9-446-22-424-9-402-8-352H8L9-402 22-424 9-446 11-490 30-478Z"/>');
+export const needle = svg('needle', art('wskazowka', -48, -604, 96, 270));

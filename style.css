@@ -59,7 +59,7 @@ label{font:600 14px var(--ui);color:var(--mut);display:block}
 .hubtext{position:absolute;left:22%;right:22.500%;top:27%;height:42%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#2A1D16}[data-theme=dark] .hubtext{color:#F1E6D0}
 .hubtext strong{font:600 32px/1 var(--disp);font-size:max(23px,10.500cqw);font-variant-numeric:lining-nums;letter-spacing:-.02em}.hubtext span{display:block;font:600 13px/1.4 var(--ui);font-size:clamp(12px,4cqw,17px)}.hubtext span b{display:block;color:#7D1924;white-space:nowrap}[data-theme=dark] .hubtext span b{color:#F29DA9}
 .hubtext s{width:24cqw;height:1.500px;background:var(--gold);margin:3cqw 0 2.600cqw;position:relative;flex:none}.hubtext s::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;background:var(--red);transform:translate(-50%,-50%) rotate(45deg)}
-.needle{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:#C4283F;stroke:#E2BC77;stroke-width:4;transform-origin:49.280% 50.480%;transform:rotate(var(--a,0deg));transition:transform .45s cubic-bezier(.3,1.300,.5,1);pointer-events:none}.needle:not(.live){display:none}
+.needle{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform-origin:49.280% 50.480%;transform:rotate(var(--a,0deg));transition:transform .45s cubic-bezier(.3,1.300,.5,1);pointer-events:none}.needle:not(.live){display:none}
 .seat{position:absolute;left:calc(50% + var(--x)*(50% - var(--w)/2));top:calc(8px + var(--ry) + var(--y)*var(--ry));transform:translateX(-50%);width:var(--w);min-height:44px;padding:0;border:0;background:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;font-family:var(--ui)}
 button.seat{cursor:pointer}.seat b,.seat i,.seat em,.seat small{background:var(--table);box-shadow:0 0 5px 2px var(--table)}.seat .disc{--s:var(--d);margin-bottom:5px}
 .seat b{font:700 17px/1.2 var(--ui);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 8px;border-radius:99px}.nxl .seat b{font-size:14.5px;padding:1px 5px}
@@ -111,8 +111,8 @@ details summary{cursor:pointer;list-style:none;display:flex;align-items:center;g
 .reading{max-width:720px!important}.reading .read{font-size:22px;margin-bottom:16px}
 
 /* Zegar ze wskazówkami */
-.clock{position:relative;aspect-ratio:1}.hands{position:absolute;inset:0;width:100%;height:100%}.hh{fill:#211E1D;stroke:#AD8041;stroke-width:3}.mh{fill:#8E1B2E;stroke:#49101A;stroke-width:2}.ax{fill:#211E1D;stroke:#C89D50;stroke-width:5}.ay{fill:#AF7632}
-.curtain .hh{fill:#C9B68F}.curtain .mh{fill:#B32A43}.start .face{background-image:url(img/zegar-dzien.webp)!important}
+.clock{position:relative;aspect-ratio:1}.hands{position:absolute;inset:0;width:100%;height:100%}.hands{filter:drop-shadow(0 3px 3px rgba(10,5,2,.45))}
+.start .face{background-image:url(img/zegar-dzien.webp)!important}
 
 /* Start i zasłona */
 .start{position:relative;height:100%;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px;padding:40px max(6vw,32px)}.start>.clock{position:absolute;right:-21vmin;top:50%;transform:translateY(-50%);width:112vmin;height:112vmin;filter:brightness(.93)}

@@ -1,6 +1,6 @@
 // Komplet plików w pamięci podręcznej. Nowa wersja czeka, aż użytkownik ją włączy.
-const VERSION = 'ksiega-6';
-const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/rules.js', 'js/coach.js', 'js/content.js', 'js/store.js', 'js/icons.js', 'js/medallions.js', 'js/text.js', 'img/zegar-dzien.webp', 'img/zegar-noc.webp', 'img/papier.webp',
+const VERSION = 'ksiega-7';
+const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/rules.js', 'js/coach.js', 'js/content.js', 'js/store.js', 'js/icons.js', 'js/medallions.js', 'js/text.js', 'img/zegar-dzien.webp', 'img/zegar-noc.webp', 'img/papier.webp', 'img/zegar-godzina.webp', 'img/zegar-minuta.webp', 'img/zegar-os.webp', 'img/zegar-wskazowka.webp',
   'fonts/fonts.css', 'fonts/CormorantGaramond-latin.woff2', 'fonts/CormorantGaramond-latin-ext.woff2', 'fonts/Eczar-latin.woff2', 'fonts/Eczar-latin-ext.woff2',
   'fonts/Inter-latin.woff2', 'fonts/Inter-latin-ext.woff2', 'fonts/NotoSerif-latin.woff2', 'fonts/NotoSerif-latin-ext.woff2',
   'fonts/NotoSerif-italic-latin.woff2', 'fonts/NotoSerif-italic-latin-ext.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
