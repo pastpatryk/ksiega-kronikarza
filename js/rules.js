@@ -50,6 +50,43 @@ export const PRESETS = {
     tip: "Na początek potraktuj Pustelnika zgodnie z prawdziwą drużyną. Przy kolejnych sprawdzeniach rozstrzygaj jego zdolność osobno. Nie dodawaj kolejnych Odmieńców." },
 };
 
+// Składy na rewanż: inne postacie i blefy niż w pierwszej grze, także bez Szpiega.
+export const REMATCH = {
+  5: { roles: ["washerwoman", "fortuneteller", "ravenkeeper", "scarletwoman", "imp"], drunkAs: null, bluffs: [],
+    why: "Jasnowidz szuka Czarta co noc, a Krukarz może coś odkryć po śmierci.",
+    tip: "Źli się nie znają, pomiń blefy. Dama przejmie rolę Czarta tylko wtedy, gdy tuż przed jego śmiercią żyje jeszcze cała piątka." },
+  6: { roles: ["investigator", "fortuneteller", "undertaker", "saint", "poisoner", "imp"], drunkAs: null, bluffs: [],
+    why: "Detektyw od razu ma podejrzanych, a Święty sprawia, że każda egzekucja jest ryzykiem.",
+    tip: "Pomiń poznanie zła i blefy. Egzekucja Świętego kończy grę zwycięstwem zła, chyba że był zatruty." },
+  7: { roles: ["investigator", "fortuneteller", "monk", "ravenkeeper", "virgin", "poisoner", "imp"], drunkAs: null, bluffs: ["chef", "soldier", "undertaker"],
+    why: "Zupełnie inni Mieszczanie niż za pierwszym razem i Truciciel, który psuje informacje.",
+    tip: "Co noc najpierw rozstrzygnij truciznę. Zatruty Mnich nie chroni, a zatruta Dziewica nie wywoła egzekucji." },
+  8: { roles: ["washerwoman", "empath", "monk", "ravenkeeper", "slayer", "saint", "poisoner", "imp"], drunkAs: null, bluffs: ["chef", "soldier", "undertaker"],
+    why: "Pogromca może zakończyć grę jednym strzałem, a Święty musi przekonać innych, że lepiej go nie ruszać.",
+    tip: "Zdolność Pogromcy działa raz, także gdy chybi. Zatruty Pogromca nie zabije Czarta, ale strzał i tak przepada." },
+  9: { roles: ["investigator", "chef", "fortuneteller", "ravenkeeper", "virgin", "saint", "recluse", "poisoner", "imp"], drunkAs: null, bluffs: ["washerwoman", "monk", "soldier"],
+    why: "Pustelnik może wyglądać na złego, więc tropy przestają być oczywiste.",
+    tip: "Pustelnika możesz pokazać jako złego Detektywowi, Kucharzowi i Jasnowidzowi. Nie musisz robić tego za każdym razem." },
+  10: { roles: ["librarian", "investigator", "empath", "fortuneteller", "virgin", "drunk", "saint", "poisoner", "baron", "imp"], drunkAs: "slayer", bluffs: ["washerwoman", "chef", "soldier"],
+    why: "Baron dodaje dwóch Odmieńców. Jest o co się spierać już od pierwszego dnia.",
+    tip: "Po Baronie jest 5 Mieszczan i 2 Odmieńców. Żeton Pogromcy należy do Pijaka, więc jego strzał nigdy nie zabije." },
+  11: { roles: ["librarian", "investigator", "empath", "undertaker", "ravenkeeper", "slayer", "soldier", "drunk", "poisoner", "scarletwoman", "imp"], drunkAs: "chef", bluffs: ["washerwoman", "monk", "mayor"],
+    why: "Bibliotekarka szuka Pijaka, a Pogromca i Żołnierz mają okazję zaskoczyć Czarta.",
+    tip: "Żeton Kucharza należy do Pijaka, więc jego liczba może być fałszywa. Zatruty Żołnierz nie jest chroniony." },
+  12: { roles: ["investigator", "chef", "fortuneteller", "undertaker", "ravenkeeper", "virgin", "slayer", "recluse", "saint", "poisoner", "scarletwoman", "imp"], drunkAs: null, bluffs: ["washerwoman", "monk", "soldier"],
+    why: "Pustelnik myli tropy, Święty utrudnia egzekucje, a Pogromca ma jeden strzał.",
+    tip: "Jeśli Pogromca strzeli do Pustelnika, możesz uznać go za Demona. Wtedy Pustelnik ginie, ale gra toczy się dalej." },
+  13: { roles: ["investigator", "chef", "empath", "fortuneteller", "ravenkeeper", "virgin", "slayer", "recluse", "saint", "poisoner", "scarletwoman", "baron", "imp"], drunkAs: null, bluffs: ["washerwoman", "monk", "soldier"],
+    why: "Baron znowu dodaje dwóch Odmieńców, ale tym razem są to Pustelnik i Święty.",
+    tip: "Po Baronie jest 7 Mieszczan i 2 Odmieńców. Pustelnik może wyglądać na złego w odpowiedzi Empatki i Kucharza." },
+  14: { roles: ["investigator", "chef", "fortuneteller", "undertaker", "monk", "virgin", "slayer", "drunk", "butler", "recluse", "poisoner", "scarletwoman", "baron", "imp"], drunkAs: "ravenkeeper", bluffs: ["washerwoman", "soldier", "mayor"],
+    why: "Pijak myśli, że jest Krukarzem, a Pustelnik miesza w tropach.",
+    tip: "Jeśli Pijak zginie w nocy, obudź go jak Krukarza. Możesz pokazać mu fałszywą postać." },
+  15: { roles: ["investigator", "chef", "fortuneteller", "undertaker", "ravenkeeper", "virgin", "slayer", "drunk", "butler", "recluse", "saint", "poisoner", "scarletwoman", "baron", "imp"], drunkAs: "washerwoman", bluffs: ["monk", "soldier", "mayor"],
+    why: "Wszyscy Odmieńcy zostają w grze, ale połowa Mieszczan jest nowa. Nadal bez Szpiega.",
+    tip: "Żeton Praczki należy do Pijaka, więc możesz wskazać mu dowolną parę. Pustelnika rozstrzygaj osobno przy każdym sprawdzeniu." },
+};
+
 // ---------- Przygotowanie ----------
 export function newGame(id) {
   return {
@@ -103,12 +140,13 @@ export function suggestBluffs(s) {
   const pool = bluffPool(s);
   return order.filter(r => pool.includes(r)).slice(0, 3);
 }
+export const offered = s => (s.set === 'rematch' ? REMATCH : PRESETS)[s.players.length];
 export function activePreset(s) { // gotowy skład, dopóki nikt go nie zmienił
-  const p = PRESETS[s.players.length], key = r => [...r].sort().join();
-  return p && key(p.roles) === key(s.roles) && (p.drunkAs || null) === (s.drunkAs || null) ? p : null;
+  const key = r => [...r].sort().join();
+  return [PRESETS, REMATCH].map(x => x[s.players.length]).find(p => p && key(p.roles) === key(s.roles) && (p.drunkAs || null) === (s.drunkAs || null)) || null;
 }
 export function applyPreset(s) {
-  const p = PRESETS[s.players.length]; if (!p) return;
+  const p = offered(s); if (!p) return;
   s.roles = [...p.roles]; s.drunkAs = p.drunkAs || null; s.bluffs = [...p.bluffs]; clearAssign(s);
 }
 export function clearAssign(s) {
@@ -126,6 +164,11 @@ export function assignToken(s, pid, token) {
   if (owner) set(owner, p.token); // zamiana żetonów
   set(p, token);
   if (s.redHerring && player(s, s.redHerring).role && isEvil(player(s, s.redHerring))) s.redHerring = null;
+}
+export function drawTokens(s, rnd) { // losowanie na iPadzie; rnd(n) zwraca liczbę od 0 do n-1
+  const t = bagTokens(s); clearAssign(s);
+  for (let i = t.length - 1; i > 0; i--) { const j = rnd(i + 1); [t[i], t[j]] = [t[j], t[i]]; }
+  s.players.forEach((p, i) => assignToken(s, p.id, t[i])); s.drawAt = 0;
 }
 export function assignErrors(s) {
   const e = [], missing = s.players.filter(p => !p.token).length;

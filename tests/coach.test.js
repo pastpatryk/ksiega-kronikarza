@@ -19,7 +19,7 @@ function complete(s, st, d, where) {
   assert.ok(c.steps.length >= 3 && c.steps.every(x => x && !/undefined|null/.test(x)), where); return c;
 }
 
-const CASTS = [...Object.values(R.PRESETS), // i składy z postaciami spoza gotowych zestawów
+const CASTS = [...Object.values(R.PRESETS), ...Object.values(R.REMATCH), // i składy z postaciami spoza gotowych zestawów
   { roles: ['fortuneteller', 'empath', 'ravenkeeper', 'spy', 'imp'] },
   { roles: ['washerwoman', 'investigator', 'chef', 'empath', 'fortuneteller', 'undertaker', 'ravenkeeper', 'slayer', 'virgin', 'poisoner', 'spy', 'scarletwoman', 'imp'] },
   { roles: ['washerwoman', 'investigator', 'chef', 'empath', 'fortuneteller', 'undertaker', 'ravenkeeper', 'slayer', 'virgin', 'drunk', 'butler', 'poisoner', 'spy', 'scarletwoman', 'imp'], drunkAs: 'librarian' }];

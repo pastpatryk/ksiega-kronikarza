@@ -22,6 +22,26 @@ test('gotowe zestawy 5-15 są poprawne', () => {
     s.roles = s.roles.slice(1); assert.equal(R.activePreset(s), null);
   }
 });
+test('rewanż ma poprawny, wyraźnie inny skład', () => {
+  for (let n = 5; n <= 15; n++) {
+    const s = R.newGame('x'); for (let i = 0; i < n; i++) R.addPlayer(s); s.set = 'rematch'; R.applyPreset(s);
+    assert.deepEqual(R.setupErrors(s), [], 'n=' + n); assert.equal(R.activePreset(s), R.REMATCH[n]); assert.equal(s.bluffs.length, n < 7 ? 0 : 3);
+    assert.ok(s.bluffs.every(b => R.bluffPool(s).includes(b)), 'blefy n=' + n);
+    const t = R.bagTokens(s); assert.equal(new Set(t).size, n); assert.ok(!t.includes('spy'));
+    const f = R.newGame('y'); for (let i = 0; i < n; i++) R.addPlayer(f); R.applyPreset(f); const old = R.bagTokens(f);
+    assert.ok(t.filter(r => !old.includes(r)).length >= 3, 'za mało zmian n=' + n);
+  }
+});
+test('losowanie na iPadzie rozdaje cały woreczek, równo i z Pijakiem', () => {
+  const s = R.newGame('x'); for (let i = 0; i < 8; i++) R.addPlayer(s); R.applyPreset(s); const bag = R.bagTokens(s).sort(), hits = {};
+  let x = 1; const rnd = n => { x = (x * 1103515245 + 12345) >>> 0; return Math.floor(x / 2 ** 32 * n); };
+  for (let k = 0; k < 8000; k++) {
+    R.drawTokens(s, rnd); assert.deepEqual(s.players.map(p => p.token).sort(), bag);
+    const d = s.players.find(p => p.role === 'drunk'); assert.equal(d.perceived, 'investigator'); assert.equal(d.token, 'investigator');
+    const i = s.players.findIndex(p => p.token === 'imp'); hits[i] = (hits[i] || 0) + 1;
+  }
+  for (let i = 0; i < 8; i++) assert.ok(hits[i] > 850 && hits[i] < 1150, JSON.stringify(hits));
+});
 test('Baron zmienia skład raz, dla każdej liczebności', () => {
   for (let n = 5; n <= 15; n++) {
     const c = R.requiredCounts(n, []), b = R.requiredCounts(n, ['baron']);
